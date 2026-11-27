@@ -70,19 +70,11 @@ python3 -m venv .venv
 
 Pour ouvrir ta propre cave, lancer `.venv/bin/python app.py` après avoir arrêté la démo.
 
-## Démonstration en 5 à 6 minutes
+## Données de démonstration
 
 La démo utilise une base temporaire recréée à chaque lancement. Alice possède deux étagères, cinq bouteilles actives de la **Cuvée du partage** et trois dégustations. Bob possède sa propre cave. Les deux comptes partagent le même catalogue et les deux étiquettes de démo s’affichent hors ligne.
 
-| Temps | Action à l’écran | Résultat à faire remarquer |
-| --- | --- | --- |
-| 0:00–1:00 | Se connecter avec **Alice** et ouvrir **Mes étagères**. | L’étagère **Rouges** affiche **5/10**. Le tableau de bord résume le stock et sa valeur. |
-| 1:00–2:00 | Dans **Mes bouteilles**, tenter d’ajouter **6 exemplaires** de la Cuvée du partage dans **Rouges** avec un prix unitaire, par exemple **12,50 €**. | Le lot est refusé. L’étagère reste à **5/10** et aucune bouteille n’a été ajoutée. |
-| 2:00–3:00 | Dans **Actions → Déplacer**, envoyer une bouteille de **Rouges** vers **À déguster**. | **Rouges** passe à **4/10** et **À déguster** à **1/4**. Le stock total reste à cinq. |
-| 3:00–4:30 | Ouvrir la fiche de la Cuvée du partage, puis archiver l’exemplaire déplacé avec la note **19**, depuis **Actions → Archiver après dégustation**. | Les notes **16, 12 et 17** donnaient **15/20**. Le nouvel avis fait passer la moyenne à **16/20**. La bouteille libère sa place et apparaît dans l’historique d’Alice. |
-| 4:30–5:30 | Se déconnecter, se connecter avec **Bob**, puis ouvrir la même fiche et son historique. | Bob voit la moyenne et les avis partagés. Sa cave et son historique restent distincts de ceux d’Alice. |
-
-Pour expliquer l’archivage à l’oral, suivre la [séquence UML](docs/uml/archivage.puml), puis retrouver la route dans [app.py](app.py#L344) et les deux écritures SQLite dans [database.py](database.py#L388).
+Les commandes de lancement et de connexion figurent dans le [démarrage rapide](#démarrage-rapide-sous-windows).
 
 ## Cahier des charges et preuves
 
@@ -90,7 +82,7 @@ Les références ci-dessous reprennent les sections et les règles **R1 à R12**
 
 | Consigne | État | Preuve dans Cavissimo |
 | --- | :---: | --- |
-| §2 · Proposer une interface locale lisible et utilisable | ✅ | Vérifier la navigation, les libellés des champs et le message de refus en suivant la [démonstration](#démonstration-en-5-à-6-minutes). [Templates](templates/). |
+| §2 · Proposer une interface locale lisible et utilisable | ✅ | Vérifier la navigation, les libellés des champs et le message de refus en suivant la [démo avec les comptes Alice et Bob](#données-de-démonstration). [Templates](templates/). |
 | §3.1 · Compte unique, connexion, déconnexion, profil et mot de passe haché | ✅ | Créer un compte, puis cliquer sur son nom pour modifier l’identifiant ou l’email. Le hachage, l’unicité et le profil sont vérifiés par des tests. [Comptes](test_comptes.py#L12) · [Session](test_comptes.py#L37) · [Profil](test_degustations.py#L73). |
 | §3.1 et §3.3 · **R1** · Protéger la cave, les prix et l’historique. Partager le catalogue et les avis entre les membres. | ✅ | Les [tests d’isolation](test_comptes.py#L89) utilisent deux comptes. Les [tests de dégustation](test_degustations.py#L43) vérifient aussi la séparation de l’historique, la visibilité des avis et le droit de les modifier. |
 | §3.2 · Créer, modifier, consulter et supprimer les étagères | ✅ | Essayer **Créer l’étagère**, **Modifier l’étagère** et **Voir les bouteilles**. Le [test de déplacement](test_degustations.py#L31) vérifie aussi le contenu filtré par étagère. |
@@ -108,7 +100,7 @@ Les références ci-dessous reprennent les sections et les règles **R1 à R12**
 | §5.1 · Consultation, recherche, filtres et tris | ✅ | Rechercher un nom ou un domaine, filtrer par type et trier dans les deux sens par domaine, nom, type, millésime, région, prix ou note communautaire. Trier les dégustations par note depuis **Historique**. [Code des tris](app.py#L40) et [test de recherche et de tri](test_degustations.py#L73). |
 | §5.2 · Afficher les cinq indicateurs et gérer une cave sans étagère | ✅ | Afficher l’accueil d’un nouveau compte, puis créer une étagère et remplir le stock. [Test de l’état vide](test_web.py#L64) et [calcul des indicateurs](database.py#L441). |
 | §6.1 et §6.2 · Application locale, base relationnelle, classes et responsabilités explicites | ✅ | [Choix de conception](#choix-de-conception) et [organisation du code](#organisation-du-code). |
-| §6.3 · Fournir les diagrammes UML | ✅ | [Cas d’utilisation](docs/uml/cas_utilisation.puml), [classes](docs/uml/diagramme_classes.puml) et [séquence d’archivage](docs/uml/archivage.puml). |
+| §6.3 · Fournir les diagrammes UML | ✅ | [Cas d’utilisation](docs/uml/cas_utilisation.puml), [diagramme de classes](#diagrammes-uml) et [séquence d’archivage](docs/uml/archivage.puml). |
 | §7 · Tester les cinq règles métier demandées et vérifier les refus, les accès et la persistance | ✅ | Les cinq règles sont couvertes par les tests du dépassement de capacité, du retrait, du déplacement, de l’archivage et de la moyenne indiqués plus haut. [Lancer les tests](#lancer-les-tests). |
 | §8 · Fournir le code, les dépendances, un guide, des diagrammes et un jeu de démonstration | ✅ | [requirements.txt](requirements.txt), [démarrage rapide](#démarrage-rapide-sous-windows), [sources UML](docs/uml/) et [jeu de démo](demo.py). |
 | §8 · Mettre la version de rendu sur GitHub | ✅ | Le code final, le README, les diagrammes et les tests sont réunis sur la [branche main](https://github.com/Wiillyyy/Cavissimo/tree/main). |
@@ -117,8 +109,7 @@ Les références ci-dessous reprennent les sections et les règles **R1 à R12**
 
 ![Vue de la cave avec une étagère installée et quatre emplacements libres](docs/images/cave-demo.png)
 
-La capture illustre la représentation des étagères. Pour essayer le scénario avec Alice et Bob, lance [la démonstration](#démonstration-en-5-à-6-minutes).
-
+La capture illustre la représentation des étagères.
 ## Fonctionnalités disponibles
 
 - Inscription, connexion et déconnexion avec création automatique d’une cave par compte.
@@ -278,8 +269,12 @@ Cette version est prévue pour le serveur local HTTP. La récupération du mot d
 
 ## Diagrammes UML
 
+![Diagramme de classes de Cavissimo](docs/uml/diagramme_classes.png)
+
+Les relations absentes des objets Python sont conservées dans SQLite. Une bouteille archivée possède une évaluation et libère son emplacement.
+
 - [Cas d’utilisation](docs/uml/cas_utilisation.puml)
-- [Diagramme de classes](docs/uml/diagramme_classes.puml)
+- [Source PlantUML du diagramme de classes](docs/uml/diagramme_classes.puml)
 - [Séquence d’archivage avec évaluation](docs/uml/archivage.puml)
 - [Séquence de connexion](docs/uml/connexion.puml)
 
