@@ -1,0 +1,29 @@
+@startuml
+left to right direction
+actor Visiteur
+actor "Utilisateur connecté" as Membre
+rectangle Cavissimo {
+  usecase "Créer un compte / se connecter" as Connexion
+  usecase "Modifier son profil / se déconnecter" as Profil
+  usecase "Gérer ses étagères" as Etagere
+  usecase "Consulter et rechercher des vins" as Catalogue
+  usecase "Créer une référence" as Vin
+  usecase "Consulter son stock et son tableau de bord" as Stock
+  usecase "Ajouter, déplacer ou retirer des bouteilles" as Gestion
+  usecase "Archiver une bouteille avec une note" as Archivage
+  usecase "Consulter son historique" as Historique
+  usecase "Modifier sa propre évaluation" as Modification
+  usecase "Consulter les évaluations communautaires" as Evaluations
+}
+Visiteur --> Connexion
+Membre --> Profil
+Membre --> Etagere
+Membre --> Catalogue
+Membre --> Vin
+Membre --> Stock
+Membre --> Gestion
+Membre --> Archivage
+Membre --> Historique
+Membre --> Modification
+Membre --> Evaluations
+@enduml

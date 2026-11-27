@@ -3,6 +3,7 @@
 from datetime import date
 from math import isfinite
 import re
+from urllib.parse import urlsplit
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -69,6 +70,37 @@ class Vin:
         self.type = type
         self.millesime = millesime
         self.region = region.strip()
+
+    @staticmethod
+    def valider_fiche(description, photo):
+        description = description.strip()
+        photo = photo.strip()
+        if len(description) > 2000 or len(photo) > 2048:
+            raise ValueError("La description ou l’adresse de l’image est trop longue.")
+        # Les étiquettes fournies avec la démo sont des fichiers statiques locaux.
+        etiquette_locale = re.fullmatch(r"/static/etiquettes/[a-z0-9-]+\.webp", photo)
+        if photo and not etiquette_locale:
+            try:
+                adresse = urlsplit(photo)
+                valide = adresse.scheme == "https" and bool(adresse.hostname)
+            except ValueError:
+                valide = False
+            if not valide:
+                raise ValueError("Utilise une adresse HTTPS pour la photo de l’étiquette.")
+        return description, photo
+
+
+class Evaluation:
+    """Une note et un commentaire pour une bouteille dégustée."""
+
+    def __init__(self, note, commentaire):
+        if type(note) is not int or not 0 <= note <= 20:
+            raise ValueError("La note doit être un entier de 0 à 20.")
+        commentaire = commentaire.strip()
+        if len(commentaire) > 1000:
+            raise ValueError("Le commentaire est limité à 1 000 caractères.")
+        self.note = note
+        self.commentaire = commentaire
 
 
 class Bouteille:

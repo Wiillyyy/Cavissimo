@@ -6,11 +6,118 @@ Chaque utilisateur possède une cave privée. Les références du catalogue de v
 
 [Dépôt GitHub](https://github.com/Wiillyyy/Cavissimo)
 
+## Démarrage rapide sous Windows
+
+Il faut **Python 3.10 ou supérieur** et un navigateur. Si tu utilises le ZIP, extrais-le dans `C:\Projet`. Si tu utilises Git, ouvre le dossier de ton checkout. Dans les deux cas, place-toi dans le dossier qui contient `app.py`, `demo.py` et `requirements.txt`.
+
+### 1. Ouvrir PowerShell et vérifier Python
+
+Pour le ZIP extrait dans `C:\Projet`, tape les commandes suivantes. Adapte le chemin si ton dossier se trouve ailleurs.
+
+```powershell
+Set-Location C:\Projet\Cavissimo-test
+python --version
+```
+
+Si `python` n’est pas reconnu, essaie `py -3 --version`. Si cette commande fonctionne, utilise `py -3` à la place de `python` à l’étape suivante.
+
+### 2. Installer les dépendances
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Le premier appel crée l’environnement Python du projet. Le second installe Flask dedans. Par la suite, tu peux utiliser directement le Python de `.venv` dans les commandes.
+
+### 3. Lancer la démo ou ouvrir une cave vide
+
+Lance la **démo avec des données déjà en place**.
+
+```powershell
+.\.venv\Scripts\python.exe demo.py
+```
+
+Ouvre [http://127.0.0.1:5000](http://127.0.0.1:5000). Connecte-toi avec **Alice** ou **Bob** et le mot de passe affiché dans le terminal. Laisse PowerShell ouvert pendant la visite. Pour arrêter le serveur, appuie sur **Ctrl+C** dans PowerShell.
+
+Pour utiliser **ta propre cave**, arrête la démo, puis lance le serveur normal.
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+Ouvre la même adresse et clique sur **Créer un compte**. Crée ensuite une étagère, ajoute un vin au catalogue et range un exemplaire depuis **Mes bouteilles**. Les tables SQLite sont créées automatiquement au premier lancement. En mode normal, les données sont enregistrées dans `instance/cavissimo.sqlite3`.
+
+### Dépannage rapide
+
+| Message ou symptôme | Action |
+| --- | --- |
+| `No module named 'flask'` | Relancer `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` dans le dossier du projet. |
+| `No Python at …` | L’ancien `.venv` pointe vers une installation Python déplacée. Dans un nouveau PowerShell, exécuter `Rename-Item .venv .venv-ancien`, puis reprendre à l’étape 2. |
+| Le port 5000 est déjà utilisé | Arrêter le serveur déjà ouvert avec **Ctrl+C**, puis relancer la commande souhaitée. |
+| Les anciens styles s’affichent après une mise à jour | Actualiser la page avec **Ctrl+F5**. Après une modification Python, relancer le serveur. |
+
+### Équivalent sous Linux ou macOS
+
+Exécute les commandes suivantes depuis le dossier du projet.
+
+```bash
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python demo.py
+```
+
+Pour ouvrir ta propre cave, lancer `.venv/bin/python app.py` après avoir arrêté la démo.
+
+## Démonstration en 5 à 6 minutes
+
+La démo utilise une base temporaire recréée à chaque lancement. Alice possède deux étagères, cinq bouteilles actives de la **Cuvée du partage** et trois dégustations. Bob possède sa propre cave. Les deux comptes partagent le même catalogue et les deux étiquettes de démo s’affichent hors ligne.
+
+| Temps | Action à l’écran | Résultat à faire remarquer |
+| --- | --- | --- |
+| 0:00–1:00 | Se connecter avec **Alice** et ouvrir **Mes étagères**. | L’étagère **Rouges** affiche **5/10**. Le tableau de bord résume le stock et sa valeur. |
+| 1:00–2:00 | Dans **Mes bouteilles**, tenter d’ajouter **6 exemplaires** de la Cuvée du partage dans **Rouges** avec un prix unitaire, par exemple **12,50 €**. | Le lot est refusé. L’étagère reste à **5/10** et aucune bouteille n’a été ajoutée. |
+| 2:00–3:00 | Dans **Actions → Déplacer**, envoyer une bouteille de **Rouges** vers **À déguster**. | **Rouges** passe à **4/10** et **À déguster** à **1/4**. Le stock total reste à cinq. |
+| 3:00–4:30 | Ouvrir la fiche de la Cuvée du partage, puis archiver l’exemplaire déplacé avec la note **19**, depuis **Actions → Archiver après dégustation**. | Les notes **16, 12 et 17** donnaient **15/20**. Le nouvel avis fait passer la moyenne à **16/20**. La bouteille libère sa place et apparaît dans l’historique d’Alice. |
+| 4:30–5:30 | Se déconnecter, se connecter avec **Bob**, puis ouvrir la même fiche et son historique. | Bob voit la moyenne et les avis partagés. Sa cave et son historique restent distincts de ceux d’Alice. |
+
+Pour expliquer l’archivage à l’oral, suivre la [séquence UML](docs/uml/archivage.puml), puis retrouver la route dans [app.py](app.py#L344) et les deux écritures SQLite dans [database.py](database.py#L388).
+
+## Cahier des charges et preuves
+
+Les références ci-dessous reprennent les sections et les règles **R1 à R12** du sujet ETRS711 « MaCave ». Une coche indique que la fonctionnalité est présente dans cette version. La dernière colonne donne un test, un fichier ou une manipulation pour la vérifier.
+
+| Consigne | État | Preuve dans Cavissimo |
+| --- | :---: | --- |
+| §2 · Proposer une interface locale lisible et utilisable | ✅ | Vérifier la navigation, les libellés des champs et le message de refus en suivant la [démonstration](#démonstration-en-5-à-6-minutes). [Templates](templates/). |
+| §3.1 · Compte unique, connexion, déconnexion, profil et mot de passe haché | ✅ | Créer un compte, puis cliquer sur son nom pour modifier l’identifiant ou l’email. Le hachage, l’unicité et le profil sont vérifiés par des tests. [Comptes](test_comptes.py#L12) · [Session](test_comptes.py#L37) · [Profil](test_degustations.py#L73). |
+| §3.1 et §3.3 · **R1** · Protéger la cave, les prix et l’historique. Partager le catalogue et les avis entre les membres. | ✅ | Les [tests d’isolation](test_comptes.py#L89) utilisent deux comptes. Les [tests de dégustation](test_degustations.py#L43) vérifient aussi la séparation de l’historique, la visibilité des avis et le droit de les modifier. |
+| §3.2 · Créer, modifier, consulter et supprimer les étagères | ✅ | Essayer **Créer l’étagère**, **Modifier l’étagère** et **Voir les bouteilles**. Le [test de déplacement](test_degustations.py#L31) vérifie aussi le contenu filtré par étagère. |
+| **R2** · Nom d’étagère unique dans une cave | ✅ | [Test du refus d’un doublon au renommage](test_web.py#L251). |
+| **R3** et **R4** · Respecter la capacité, y compris lorsqu’elle est réduite | ✅ | [Test d’ajout en lot refusé et de persistance](test_web.py#L109) et [test de réduction de capacité](test_web.py#L71). La démo permet de reproduire le refus de six bouteilles alors que cinq places sont libres. |
+| **R5** · Protéger les étagères non vides | ✅ | [Test de suppression refusée sans perte de bouteilles](test_web.py#L145). |
+| §4.1 · Distinguer le vin et ses exemplaires, éviter les doublons et afficher la fiche | ✅ | Le [test des doublons](test_web.py#L170) couvre la casse et les espaces. Le [modèle relationnel](#modèle-relationnel) explique le lien entre les tables. La fiche affiche notamment la description, l’étiquette et la note quand elles sont renseignées. |
+| §4.2 · Ajouter des exemplaires et modifier le prix d’un exemplaire | ✅ | [Test d’ajout en lot](test_web.py#L109) et [test de modification du prix et du total du stock](test_web.py#L277). |
+| **R6** · Retirer un exemplaire parmi cinq et conserver la référence | ✅ | [Test du retrait d’un exemplaire parmi cinq](test_web.py#L182). |
+| **R7** · Déplacer une bouteille dans sa cave et respecter la capacité de destination | ✅ | [Test du déplacement](test_degustations.py#L31). Il couvre un déplacement réussi, une destination pleine et une destination appartenant à un autre compte. |
+| **R8** · Archiver un exemplaire, libérer sa place et empêcher un second retrait ou archivage | ✅ | [Test d’archivage](test_degustations.py#L43). Il vérifie la place libérée, l’historique privé et le refus d’agir une seconde fois sur la même bouteille. |
+| **R9** et **R10** · Calculer la moyenne à partir des dégustations enregistrées | ✅ | [Test de moyenne](test_degustations.py#L56). Il vérifie l’état « Non évalué », les trois notes d’un même dégustateur **16, 12, 17 → 15/20**, puis le recalcul après correction. |
+| **R11** · Relier chaque avis à son auteur, à la bouteille archivée et au vin | ✅ | La table `evaluations` relie l’auteur et la bouteille. La bouteille donne la référence du vin. [Modèle relationnel](#modèle-relationnel) et [séquence UML](docs/uml/archivage.puml). |
+| **R12** · Autoriser la modification d’un avis par son auteur | ✅ | Le [test de modification d’un avis](test_degustations.py#L56) vérifie que la modification est refusée à un autre compte et qu’une correction par l’auteur actualise la moyenne. |
+| §5.1 · Consultation, recherche, filtres et tris | ✅ | Rechercher un nom ou un domaine, filtrer par type et trier dans les deux sens par domaine, nom, type, millésime, région, prix ou note communautaire. Trier les dégustations par note depuis **Historique**. [Code des tris](app.py#L40) et [test de recherche et de tri](test_degustations.py#L73). |
+| §5.2 · Afficher les cinq indicateurs et gérer une cave sans étagère | ✅ | Afficher l’accueil d’un nouveau compte, puis créer une étagère et remplir le stock. [Test de l’état vide](test_web.py#L64) et [calcul des indicateurs](database.py#L441). |
+| §6.1 et §6.2 · Application locale, base relationnelle, classes et responsabilités explicites | ✅ | [Choix de conception](#choix-de-conception) et [organisation du code](#organisation-du-code). |
+| §6.3 · Fournir les diagrammes UML | ✅ | [Cas d’utilisation](docs/uml/cas_utilisation.puml), [classes](docs/uml/diagramme_classes.puml) et [séquence d’archivage](docs/uml/archivage.puml). |
+| §7 · Tester les cinq règles métier demandées et vérifier les refus, les accès et la persistance | ✅ | Les cinq règles sont couvertes par les tests du dépassement de capacité, du retrait, du déplacement, de l’archivage et de la moyenne indiqués plus haut. [Lancer les tests](#lancer-les-tests). |
+| §8 · Fournir le code, les dépendances, un guide, des diagrammes et un jeu de démonstration | ✅ | [requirements.txt](requirements.txt), [démarrage rapide](#démarrage-rapide-sous-windows), [sources UML](docs/uml/) et [jeu de démo](demo.py). |
+| §8 · Mettre la version de rendu sur GitHub | ✅ | Le code final, le README, les diagrammes et les tests sont réunis sur la [branche main](https://github.com/Wiillyyy/Cavissimo/tree/main). |
+
 ## Aperçu
 
 ![Vue de la cave avec une étagère installée et quatre emplacements libres](docs/images/cave-demo.png)
 
-Aperçu avec des données de démonstration : cinq étagères de capacités 3, 5, 8, 10 et 20. Le dessin montre les emplacements disponibles jusqu’à dix ; les compteurs affichent le stock complet. Ces données ne sont pas créées automatiquement au lancement.
+La capture illustre la représentation des étagères. Pour essayer le scénario avec Alice et Bob, lance [la démonstration](#démonstration-en-5-à-6-minutes).
 
 ## Fonctionnalités disponibles
 
@@ -28,44 +135,9 @@ Aperçu avec des données de démonstration : cinq étagères de capacités 3, 5
 - Tableau de bord : bouteilles en stock, références distinctes en stock, nombre d’étagères, occupation globale et valeur du stock.
 - Conservation des données dans une base SQLite locale.
 
-Le projet est encore en développement. Les fonctionnalités restantes sont listées à la fin de ce document.
+Le profil peut être modifié depuis le nom du compte dans la barre de navigation. Le catalogue permet de rechercher un nom ou un domaine, de filtrer par type, d’ouvrir les fiches et de trier les résultats. Chaque fiche peut contenir une description et une adresse HTTPS d’image.
 
-## Installation et lancement
-
-Prérequis : Python 3.10 ou supérieur et un navigateur récent.
-
-Depuis la racine du dépôt, dans PowerShell :
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
-```
-
-Sous Linux ou macOS :
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py
-```
-
-Ouvrir [http://127.0.0.1:5000](http://127.0.0.1:5000). Le serveur écoute uniquement sur la machine locale. `Ctrl+C` l’arrête.
-
-Après une modification du code Python, arrêter puis relancer le serveur. Après une modification CSS ou JavaScript, une actualisation forcée avec `Ctrl+F5` permet de récupérer les fichiers à jour.
-
-La seule dépendance directe est Flask ; ses dépendances incluent Jinja2 et Werkzeug. SQLite et unittest font partie de Python. Les polices Google Fonts nécessitent Internet ; des polices de remplacement sont définies pour l’affichage hors ligne.
-
-### Première utilisation
-
-1. Créer un compte avec un identifiant de 3 à 40 caractères, une adresse email et un mot de passe de 12 à 128 caractères. La connexion est automatique après l’inscription.
-2. Créer une étagère, par exemple « Mes rouges ». Sa capacité est préremplie à 10 et peut être changée avant sa création.
-3. Ajouter une référence au catalogue, ou utiliser un vin déjà présent.
-4. Dans « Mes bouteilles », choisir le vin, l’étagère et un prix unitaire, puis ajouter cinq bouteilles.
-5. Avec une étagère de capacité 10 occupée à 5, tenter d’ajouter six bouteilles : le lot est refusé et le stock reste à cinq.
-6. Créer un second compte après déconnexion : le catalogue est visible, mais le stock et les étagères du premier compte restent privés.
-
-Une base neuve démarre sans compte, sans étagère et sans vin. Il n’y a pas encore de commande pour charger un jeu de démonstration complet.
+Dans le stock, le bouton « Actions » de chaque exemplaire permet de l’archiver après dégustation, de le déplacer, de modifier son prix ou de le retirer. L’archivage libère une place et conserve la bouteille dans l’historique privé. La note sur 20 et le commentaire éventuel deviennent visibles dans la fiche du vin pour les comptes connectés.
 
 ## Données et passage depuis la première version
 
@@ -77,16 +149,31 @@ Pour passer depuis la version sans comptes, arrêter l’ancien serveur avant de
 
 Par défaut, la clé de session est générée au lancement : après un redémarrage du serveur, il faut se reconnecter et recharger les formulaires. Une clé stable peut être définie avec la variable d’environnement `CAVISSIMO_SECRET_KEY`. Elle ne doit pas être ajoutée au dépôt. La session est renouvelable avec une durée configurée de huit heures.
 
+## Choix de conception
+
+| Choix | Pourquoi je l’ai fait |
+| --- | --- |
+| **Python et Flask** | Pour garder des routes courtes et explicites. Je peux retrouver dans `app.py` quel formulaire appelle quelle fonction, ce qui facilite le suivi du code pendant la démo. |
+| **SQLite avec des requêtes SQL explicites** | SQLite fonctionne avec un fichier local et se lance sur un poste de TP sans service de base de données séparé. Les requêtes montrent directement comment les tables sont reliées et où les contraintes s’appliquent. |
+| **Templates Jinja + HTML/CSS** | Flask peut afficher directement les données dans les pages. Un peu de JavaScript suffit pour les boutons de capacité et les animations, et l’interface reste simple à lancer. |
+| **Classes métier et persistance séparées du web** | Les classes de `models.py` valident les objets et les règles comme la capacité d’une étagère. `database.py` applique ces règles lors des opérations SQLite. Les règles peuvent ainsi être testées sans ouvrir le site. |
+| **Une référence de vin et plusieurs exemplaires** | Le domaine, la cuvée, le type, le millésime et la région sont communs aux exemplaires. En gardant une ligne par bouteille, je peux déplacer, retirer ou archiver précisément celle que j’ai choisie et conserver un prix d’achat propre à chacune. |
+| **Transactions pour les opérations sensibles** | Si deux ajouts arrivent au même moment, la vérification des places et l’écriture doivent rester ensemble. À l’archivage, SQLite doit à la fois libérer la place et enregistrer l’avis. En cas d’échec, les changements de l’opération sont annulés. |
+| **Clé de référence normalisée** | Je ramène les textes à une casse commune et je retire les espaces répétés avant de construire la clé. SQLite peut ainsi reconnaître le même vin même si la saisie diffère légèrement. |
+| **Prix en centimes et notes entières sur 20** | Les centimes permettent d’additionner les prix exactement dans le tableau de bord. Pour la dégustation, j’ai choisi une note entière entre 0 et 20, qui est facile à saisir et à contrôler. La moyenne peut avoir des décimales. |
+| **Historique privé et avis partagés** | Une fiche du catalogue partagé affiche l’auteur, la note et le commentaire. Le stock, l’emplacement et le prix restent liés à la cave du propriétaire. Le même vin peut recevoir plusieurs avis du même membre si plusieurs bouteilles sont dégustées. |
+| **`unittest` et bases temporaires** | Je peux rejouer les scénarios avec plusieurs utilisateurs et des saisies refusées sur une base neuve à chaque test. Le même projet contient une démo prête à lancer pour l’évaluation. |
+
 ## Choix d’interface
 
 La direction visuelle repose sur un fond sombre, des accents dorés et bordeaux et une représentation des étagères en bois.
 
-- La cave affiche cinq emplacements en perspective. Les étagères créées apparaissent en bois ; les emplacements libres restent gris et mènent au formulaire de création.
+- La cave affiche cinq emplacements en perspective répartis sur plusieurs lignes si l’écran est étroit. Les étagères créées apparaissent en bois ; les emplacements libres restent gris et mènent au formulaire de création.
 - Le dessin affiche autant de silhouettes que la capacité, jusqu’à dix au maximum. Pour une capacité de 1 à 5, une seule rangée est centrée ; de 6 à 10, deux rangées sont utilisées et la seconde est centrée. Les bouteilles présentes sont colorées et les places libres restent en contour. Les compteurs et les jauges utilisent toujours le stock réel, y compris au-delà de dix bouteilles. Les noms occupent une zone de deux lignes pour aligner les indicateurs ; les noms plus longs sont tronqués visuellement et restent disponibles en entier au survol.
-- La capacité est préremplie à 10, mais reste réglable. Le dessin est un aperçu et ne fixe pas la capacité réelle de stockage.
+- La capacité est préremplie à 10. Les boutons **−** et **+** permettent de l’ajuster, et le champ reste saisissable au clavier. Le dessin est un aperçu et ne fixe pas la capacité réelle de stockage.
 - La limite de cinq étagères est un choix du projet. La règle se trouve dans `Cave.MAX_ETAGERES` et est vérifiée côté serveur dans une transaction. D’éventuelles anciennes étagères au-delà de cette limite sont conservées et restent visibles.
-- Les étagères actives se tournent de face au survol de la souris ou au focus clavier, puis retrouvent leur perspective initiale. Les emplacements libres conservent leur effet de survol distinct.
-- Sur mobile, la scène des étagères et le tableau des bouteilles peuvent défiler horizontalement.
+- Les étagères actives se tournent de face au survol de la souris ou au focus clavier. Le lien « Voir les bouteilles » ouvre le stock de l’étagère.
+- Sur mobile, les étagères passent sur plusieurs lignes. Le tableau des bouteilles peut défiler horizontalement.
 - Le verre animé apparaît uniquement lors d’une actualisation de page, pendant 1,4 seconde avant son fondu. Les navigations et les connexions/déconnexions ne déclenchent pas l’animation. Elle est désactivée si le navigateur demande une réduction des animations.
 - Un favicon en forme de verre à vin, un curseur doré et bordeaux sur ordinateur et une icône GitHub complètent l’interface. Les champs gardent le curseur texte.
 
@@ -100,26 +187,31 @@ Cavissimo/
 ├── models.py               # Classes et règles métier
 ├── database.py             # Requêtes, transactions et migration SQLite
 ├── requirements.txt
-├── demo.py                 # Exemple d’objets en mémoire
+├── demo.py                 # Démo web avec deux comptes et une base temporaire
 ├── test_models.py
 ├── test_web.py
 ├── test_comptes.py
+├── test_degustations.py
 ├── templates/
 │   ├── base.html           # Structure commune, navigation et pied de page
 │   ├── connexion.html
 │   ├── inscription.html
-│   └── index.html          # Cave, catalogue et formulaires
+│   ├── index.html          # Cave, catalogue et formulaires
+│   ├── historique.html
+│   ├── profil.html
+│   └── vin.html
 ├── static/
 │   ├── css/
 │   │   ├── style.css       # Style général
 │   │   ├── cave.css        # Étagères en perspective et bouteilles
 │   │   └── cursor.css
 │   ├── cursors/            # Curseurs SVG
+│   ├── etiquettes/         # Images des deux vins de démo
 │   ├── js/main.js          # Animation de chargement et barre de navigation
 │   └── favicon.svg
 ├── docs/
 │   ├── images/cave-demo.png
-│   └── uml/                # Classes et séquence de connexion
+│   └── uml/                # Cas d’utilisation, classes et séquences
 ├── mockup/                 # Première maquette statique
 └── instance/               # Base et sauvegardes locales, ignorées par Git
 ```
@@ -144,10 +236,11 @@ Par exemple, `POST /bouteilles` appelle `database.ajouter_bouteilles()`. La fonc
 | `Etagere` | Compter les bouteilles, vérifier les ajouts et refuser une capacité inférieure à l’occupation. |
 | `Vin` | Décrire une référence du catalogue et valider ses informations. |
 | `Bouteille` | Représenter un exemplaire avec son vin, son prix, sa date, son statut et son emplacement en mémoire. |
+| `Evaluation` | Contrôler la note sur 20 et la longueur du commentaire. |
 
-Le lien « Modifier l’étagère » ouvre le formulaire de nom et de capacité. `POST /etageres/<id>/modifier` vérifie le propriétaire, appelle `Etagere.renommer()` et `Etagere.changer_capacite()`, puis enregistre les deux valeurs ensemble. Un nom vide, de plus de 100 caractères ou déjà utilisé dans cette cave est refusé. La route de modification de capacité seule reste disponible. Un ajout de bouteilles et une modification de capacité ne peuvent pas se chevaucher pendant la vérification du stock grâce à la transaction. Le lien « Supprimer l’étagère » demande une confirmation avant le POST. La route `POST /etageres/<id>/supprimer` contrôle le propriétaire et utilise `Etagere.verifier_suppression()`. Une étagère non vide est refusée ; la transaction couvre le contrôle et la suppression. Dans « Mes bouteilles », le lien « Retirer » de chaque ligne ouvre une confirmation. `POST /bouteilles/<id>/retirer` contrôle la session, le jeton et la confirmation ; `database.retirer_bouteille()` vérifie le propriétaire puis supprime une seule ligne de stock dans une transaction. La référence de vin reste au catalogue. Après le retrait du dernier exemplaire, l’étagère peut être supprimée.
+Le lien « Modifier l’étagère » ouvre le formulaire de nom et de capacité. `POST /etageres/<id>/modifier` vérifie le propriétaire, appelle `Etagere.renommer()` et `Etagere.changer_capacite()`, puis enregistre les deux valeurs ensemble. Un nom vide, de plus de 100 caractères ou déjà utilisé dans cette cave est refusé. La route de modification de capacité seule reste disponible. Un ajout de bouteilles et une modification de capacité ne peuvent pas se chevaucher pendant la vérification du stock grâce à la transaction. Le lien « Supprimer l’étagère » demande une confirmation avant le POST. La route `POST /etageres/<id>/supprimer` contrôle le propriétaire et utilise `Etagere.verifier_suppression()`. Une étagère non vide est refusée ; la transaction couvre le contrôle et la suppression. Dans « Mes bouteilles », **Actions → Retirer** ouvre une confirmation. `POST /bouteilles/<id>/retirer` contrôle la session, le jeton et la confirmation ; `database.retirer_bouteille()` vérifie le propriétaire puis supprime une seule ligne de stock dans une transaction. La référence de vin reste au catalogue. Après le retrait du dernier exemplaire, l’étagère peut être supprimée.
 
-Le lien « Modifier le prix » sur chaque bouteille utilise `POST /bouteilles/<id>/prix`. Le prix est validé avec `Decimal`, converti en centimes entiers puis vérifié par `Bouteille.modifier_prix()`. Une mise à jour ne modifie ni les autres exemplaires, ni la référence du vin, ni la date d’ajout.
+**Actions → Modifier le prix** utilise `POST /bouteilles/<id>/prix`. Le prix est validé avec `Decimal`, converti en centimes entiers puis vérifié par `Bouteille.modifier_prix()`. Une mise à jour ne modifie ni les autres exemplaires, ni la référence du vin, ni la date d’ajout.
 
 Les opérations persistantes sont coordonnées par `database.py`, sans dépendance aux requêtes HTTP.
 
@@ -158,12 +251,17 @@ Les opérations persistantes sont coordonnées par `database.py`, sans dépendan
 | `utilisateurs` | Identifiant unique normalisé, email et hash du mot de passe. |
 | `caves` | Une cave par utilisateur, grâce à une clé étrangère unique. |
 | `etageres` | Cave propriétaire, nom unique dans cette cave et capacité maximale. |
-| `vins` | Domaine, cuvée, type, millésime, région et identité unique. |
-| `bouteilles` | Une ligne par exemplaire, avec des liens vers le vin et l’étagère, un prix et une date d’ajout. |
+| `vins` | Domaine, cuvée, type, millésime, région, description, étiquette et identité unique. |
+| `bouteilles` | Une ligne par exemplaire avec un vin, un prix et une date d’ajout. Une bouteille active est rattachée à une étagère. Après archivage, le lien vers l’étagère est vide. |
+| `evaluations` | Une ligne par bouteille archivée, avec l’auteur, la date de sortie, la note et le commentaire. Le vin est obtenu par le lien avec la bouteille. |
 
 Un vin est une référence ; une bouteille est un exemplaire physique. Cinq bouteilles identiques correspondent à cinq lignes de `bouteilles` liées à une seule ligne de `vins`.
 
 L’identité d’un vin repose sur le domaine, la cuvée, le type, le millésime et la région. Les textes utilisés dans les clés sont normalisés avec `split()` et `casefold()` pour ignorer la casse et les espaces répétés. Les prix sont stockés en centimes entiers ; le total est affiché en euros. L’occupation est calculée à partir des bouteilles présentes.
+
+Le déplacement vérifie le propriétaire de la bouteille et de l’étagère de destination ainsi que la capacité disponible, puis change l’étagère dans la même transaction. L’archivage enlève le lien vers l’étagère et insère l’évaluation dans une seule transaction. La contrainte d’unicité de la table des évaluations impose une seule évaluation par exemplaire. Au premier lancement avec une base précédente, SQLite adapte le schéma en conservant les identifiants et le stock.
+
+La moyenne communautaire utilise les notes enregistrées pour le vin. Les notes 16, 12 et 17 donnent 15/20. L’absence de note apparaît comme « Non évalué » et les vins concernés sont placés à la fin du tri dans les deux sens. Le tri par prix porte sur chaque exemplaire du stock. Le tri de l’historique par note ne rencontre pas de valeur absente, car la note est obligatoire à l’archivage.
 
 ## Connexion et contrôles d’accès
 
@@ -180,110 +278,31 @@ Cette version est prévue pour le serveur local HTTP. La récupération du mot d
 
 ## Diagrammes UML
 
-Le diagramme ci-dessous décrit le **modèle cible complet**. `Evaluation`, l’archivage, les déplacements, la moyenne communautaire et certaines méthodes de `Cave` restent à implémenter. Le retrait définitif est actuellement porté par le service `database.retirer_bouteille()` ; la méthode `Bouteille.retirer()` du modèle cible reste à implémenter dans la classe. Les identifiants des vins, étagères et bouteilles sont actuellement portés par les lignes SQLite, sans attribut `id` dans ces trois classes Python.
+- [Cas d’utilisation](docs/uml/cas_utilisation.puml)
+- [Diagramme de classes](docs/uml/diagramme_classes.puml)
+- [Séquence d’archivage avec évaluation](docs/uml/archivage.puml)
+- [Séquence de connexion](docs/uml/connexion.puml)
 
-```mermaid
-classDiagram
-    direction TB
+Les sources PlantUML de cette liste décrivent l’implémentation actuelle. Le fichier draw.io dans le même dossier conserve le schéma de conception initial.
 
-    class Utilisateur {
-        -int id
-        -str identifiant
-        -str email
-        -str mot_de_passe_hash
-        +creer(identifiant, email, mot_de_passe) Utilisateur
-        +verifier_mot_de_passe(mot_de_passe) bool
-    }
+## Lancer les tests
 
-    class Cave {
-        -int id
-        -int utilisateur_id
-        +int MAX_ETAGERES = 5
-        +verifier_ajout_etagere(nombre_actuel) void
-        +verifier_proprietaire(utilisateur_id) void
-        +ajouter_etagere(nom, capacite) Etagere
-        +supprimer_etagere(etagere) void
-        +occupation_globale() float
-    }
-
-    class Etagere {
-        -int id
-        -str nom
-        -int capacite_max
-        +occupation() int
-        +peut_accueillir(n) bool
-        +changer_capacite(nouvelle) void
-        +renommer(nom) void
-        +verifier_suppression() void
-    }
-
-    class Vin {
-        -int id
-        -str domaine
-        -str nom_cuvee
-        -str type
-        -int millesime
-        -str region
-        -str description
-        -str photo
-        +note_moyenne() float
-    }
-
-    class Bouteille {
-        -int id
-        -float prix_achat
-        -date date_ajout
-        -str statut
-        +modifier_prix(prix_achat) void
-        +deplacer(nouvelle_etagere) void
-        +archiver(note, commentaire) Evaluation
-        +retirer() void
-    }
-
-    class Evaluation {
-        -int id
-        -int note
-        -str commentaire
-        -date date
-        +modifier(note, commentaire) void
-    }
-
-    Utilisateur "1" *-- "1" Cave : possède
-    Cave "1" *-- "0..*" Etagere : contient
-    Utilisateur "1" -- "0..*" Bouteille : possède
-    Etagere "0..1" -- "0..*" Bouteille : stocke
-    Vin "1" -- "0..*" Bouteille : référence
-    Bouteille "1" -- "0..1" Evaluation : archivée avec
-    Utilisateur "1" -- "0..*" Evaluation : rédige
-    Vin "1" -- "0..*" Evaluation : concerne
-```
-
-Dans ce diagramme, `1` signifie exactement un, `0..1` zéro ou un et `0..*` zéro à plusieurs. Le losange plein représente une composition. `-` indique un membre privé dans la conception UML et `+` un membre public ; en Python, un préfixe `_` reste une convention.
-
-Sources éditables : [classes en PlantUML](docs/uml/diagramme_classes.puml), [classes pour draw.io](docs/uml/diagramme_classes.drawio) et [séquence de connexion](docs/uml/connexion.puml). Les cas d’utilisation restent à ajouter ; les diagrammes devront suivre l’implémentation finale.
-
-## Tests et démonstration
-
-Depuis la racine du dépôt, après installation :
+Sous Windows, lance les tests depuis le dossier du projet après l’installation.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v
-.\.venv\Scripts\python.exe demo.py
 ```
 
-Sous Linux ou macOS, utiliser `.venv/bin/python` à la place de `.\.venv\Scripts\python.exe`.
+Sous Linux ou macOS, utilise le Python de l’environnement virtuel.
 
-La suite contient **35 tests** couvrant les capacités, les exemplaires distincts, le plafond de cinq étagères, la modification persistante du nom et de la capacité avec refus des doublons et des opérations partielles, la modification du prix d’un seul exemplaire et du total du stock, les contrôles d’accès, la suppression d’étagères vides et les refus sans perte de bouteilles, le retrait d’un seul exemplaire et le vidage d’une étagère avant suppression, le dessin adapté aux capacités, le refus des ajouts partiels, les doublons, les saisies invalides, les comptes, les sessions, l’anti-CSRF, les tentatives d’injection SQL, l’échappement HTML, l’isolation des caves, la persistance et la migration de l’ancienne base.
+```bash
+.venv/bin/python -m unittest -v
+```
 
-Les tests web utilisent des bases temporaires indépendantes de la cave personnelle. `demo.py` illustre les objets en mémoire avec une étagère de capacité 3 et quatre tentatives d’ajout : trois réussites et un refus. Il ne remplit pas la base du site.
+La suite contient **39 tests**. Le terminal affiche `OK` lorsque tous réussissent. Les tests web utilisent des bases temporaires séparées de la cave personnelle. Pour lancer seulement les tests de dégustation et de déplacement sous Windows, utiliser `.\.venv\Scripts\python.exe -m unittest -v test_degustations`.
 
-## Fonctionnalités restantes
+## Limites
 
-- Modification du profil utilisateur.
-- Déplacement des bouteilles entre étagères.
-- Archivage après dégustation, historique personnel, évaluations sur 20 et commentaires.
-- Consultation et modification des évaluations autorisées, calcul de la moyenne communautaire.
-- Descriptions et photos des vins, recherche, filtres et tris.
-- Diagramme de cas d’utilisation et mise à jour des autres diagrammes selon le code final.
-- Jeu de démonstration complet avec au moins deux comptes, plusieurs étagères et vins, des exemplaires identiques et des évaluations.
-- Tests des fonctionnalités restantes, notamment déplacement, archivage et moyenne communautaire.
+- L’application est conçue pour le serveur Flask local.
+- Les photos ajoutées depuis le formulaire utilisent une adresse HTTPS. Les deux étiquettes de démonstration sont fournies localement. Aucun fichier image n’est téléversé sur le serveur.
+- La confirmation d’email, la récupération de mot de passe et la limitation des essais de connexion ne sont pas implémentées.

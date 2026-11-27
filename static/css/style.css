@@ -23,6 +23,9 @@ body {
   min-height: 100vh;
 }
 
+a { color: var(--gold-soft); text-underline-offset: .2em; }
+a:hover { color: var(--text); }
+
 /* ---------- Loader ---------- */
 
 #loader {
@@ -212,7 +215,7 @@ main {
 
 /* Pages dynamiques : les couleurs et les polices viennent de la maquette. */
 .account { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.account-name { color: var(--gold-soft); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+.account-name { color: var(--gold-soft); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; text-decoration-color: #b18c514d; }
 .account .logout { margin: 0; padding: 8px 12px; border: 1px solid #604249; background: transparent; color: var(--text); font-size: .75rem; }
 .auth-page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 70px; align-items: start; }
 .auth-page footer { grid-column: 1 / -1; }
@@ -240,7 +243,7 @@ main { padding-bottom: 30px; }
 .section-title .hero-eyebrow { margin-bottom: 8px; }
 h2 { font-family: var(--font-display); font-size: 1.9rem; }
 h3 { font-family: var(--font-display); font-size: 1.2rem; margin-bottom: 12px; }
-.section-title > span, .shelf span, .wine-card > span { color: var(--text-dim); font-size: .8rem; }
+.section-title > span, .shelf span { color: var(--text-dim); font-size: .8rem; }
 .split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .shelves, .wine-grid { display: grid; gap: 16px; }
 .wine-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -250,12 +253,32 @@ progress { display: block; width: 100%; height: 9px; margin: 18px 0 10px; border
 progress::-webkit-progress-bar { background: #39262b; }
 progress::-webkit-progress-value { background: var(--gold); }
 progress::-moz-progress-bar { background: var(--gold); }
-.wine-card .badge { display: inline-block; margin-bottom: 20px; padding: 5px 10px; border-radius: 20px; background: #3b2028; color: var(--gold-soft); }
-.wine-card .rating { margin-top: 18px; color: var(--gold-soft); font-size: .78rem; }
+.wine-card-content { display: flex; align-items: flex-start; gap: 14px; }
+.wine-card-content > div { min-width: 0; }
+.wine-card-content h3 { margin-bottom: 5px; }
+.wine-thumbnail {
+  flex: none;
+  width: clamp(46px, 6vw, 66px);
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 4px 10px #0007;
+}
+.wine-card .badge {
+  display: inline-block;
+  margin-bottom: 9px;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #3b2028;
+  color: var(--gold-soft);
+  font-size: .7rem;
+}
+.wine-card .wine-region { font-size: .78rem; }
+.wine-card .rating { margin-top: 10px; color: var(--gold-soft); font-size: .78rem; }
 label { display: block; margin: 16px 0 7px; font-size: .82rem; color: var(--text); }
-input, select { width: 100%; min-width: 0; background: #130c0e; border: 1px solid #604249; color: var(--text); padding: 12px; border-radius: 8px; font: inherit; font-size: .9rem; }
+input, select, textarea { width: 100%; min-width: 0; background: #130c0e; border: 1px solid #604249; color: var(--text); padding: 12px; border-radius: 8px; font: inherit; font-size: .9rem; }
 input::placeholder { color: var(--text-dim); }
-input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible, summary:focus-visible, .table-wrap:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 button { background: var(--gold); color: #1c1316; font: inherit; font-size: .85rem; font-weight: 600; border: 0; border-radius: 8px; padding: 13px 20px; margin-top: 22px; cursor: pointer; }
 button:hover { background: var(--gold-soft); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -307,3 +330,142 @@ footer { text-align: center; color: var(--text-dim); margin-top: 55px; padding-t
 
 footer .footer-github { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-left: 12px; vertical-align: middle; color: var(--gold-soft); text-decoration: none; }
 footer .footer-github:hover { color: var(--text); }
+
+/* ---------- Catalogue et pages secondaires ---------- */
+
+.catalogue-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.catalogue-filtres > div { flex: 1 1 135px; }
+.catalogue-filtres label, .catalogue-filtres button { margin-top: 0; }
+.catalogue-filtres > .filter-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.filter-reset {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  min-height: 42px;
+  border: 1px solid #604249;
+  border-radius: 8px;
+  background: #24181b;
+  color: var(--gold-soft);
+}
+.filter-reset:hover { background: #38262b; color: var(--text); }
+.wine-card h3 a, .table-wrap td strong a { color: var(--text); text-decoration: none; }
+.wine-card h3 a:hover, .table-wrap td strong a:hover { color: var(--gold-soft); text-decoration: underline; }
+
+textarea { display: block; min-height: 88px; resize: vertical; }
+.bottle-edit label:not(:first-of-type) { margin-top: 12px; }
+
+.detail-page { width: min(100%, 880px); margin-inline: auto; }
+.page-heading { margin-bottom: 24px; }
+.page-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5.8vw, 3.5rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding-block: 8px;
+  margin-bottom: 16px;
+  font-size: .86rem;
+  text-decoration: none;
+}
+.back-link:hover { text-decoration: underline; }
+.fiche-vin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(20px, 4vw, 38px);
+  padding: clamp(22px, 5vw, 48px);
+  background: radial-gradient(ellipse at top left, #4d202b, transparent 75%), #21151a;
+  border-color: #604049;
+}
+.wine-photo {
+  width: 130px;
+  height: 174px;
+  object-fit: contain;
+  border-radius: 5px;
+  box-shadow: 0 8px 18px #0007;
+}
+.wine-identity { flex: 1 1 260px; min-width: 0; }
+.wine-domaine {
+  color: var(--gold-soft);
+  font-size: .8rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.wine-meta, .review p { color: #c5b2aa; line-height: 1.55; }
+.wine-identity .wine-meta { margin-top: 12px; font-size: .86rem; }
+.wine-description { margin-top: 20px; line-height: 1.65; }
+.wine-domaine, .wine-meta, .wine-description, .review p { overflow-wrap: anywhere; }
+.wine-score {
+  background: #180e13;
+  border: 1px solid #70504b;
+  border-radius: 12px;
+  padding: 18px 22px;
+  min-width: 160px;
+  text-align: center;
+}
+.wine-score dt, .wine-score-count { color: #c5b2aa; font-size: .75rem; }
+.wine-score-value {
+  color: var(--gold-soft);
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  line-height: 1.2;
+  margin-block: 6px;
+}
+.wine-score-empty { color: var(--gold-soft); margin-top: 10px; }
+
+.wine-reviews { margin-top: 34px; }
+.wine-reviews h2 { margin-bottom: 14px; font-size: 1.55rem; }
+.review-list { list-style: none; padding: 0 22px; }
+.review {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.review-list .review { padding-block: 16px; }
+.review-list .review + .review { border-top: 1px solid #3c292c; }
+.review h3 { font: 600 .95rem var(--font-body); margin-bottom: 4px; }
+.review p { font-size: .9rem; }
+.review-score {
+  flex: none;
+  border: 1px solid #634739;
+  border-radius: 8px;
+  padding: 5px 9px;
+  background: #36251f;
+  color: var(--gold-soft);
+  font-size: .82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.history-card + .history-card { margin-top: 12px; }
+.history-card h2 { font-size: 1.25rem; margin-bottom: 6px; overflow-wrap: anywhere; }
+.history-card > p { margin-top: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.history-edit { margin-top: 14px; }
+.history-edit summary { color: var(--gold-soft); cursor: pointer; font-size: .85rem; padding-block: 6px; }
+.history-edit form { max-width: 490px; padding-top: 4px; }
+.history-edit input { max-width: 100px; }
+.profile-page { max-width: 580px; }
+.profile-page label:first-of-type { margin-top: 0; }
+
+@media (max-width: 580px) {
+  .fiche-vin { align-items: flex-start; }
+  .wine-score { width: 100%; padding: 14px; }
+  .wine-reviews { margin-top: 24px; }
+  .review-list { padding-inline: 16px; }
+}

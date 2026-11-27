@@ -37,6 +37,33 @@ def convertir_prix(valeur):
     return int(prix * 100)
 
 
+TRIS_VINS = {
+    "domaine": "Domaine", "nom_cuvee": "Nom", "type": "Type",
+    "millesime": "Millésime", "region": "Région", "moyenne": "Note communautaire",
+}
+TRIS_STOCK = {**TRIS_VINS, "prix_centimes": "Prix d’achat"}
+TYPES_VINS = ("rouge", "blanc", "rosé", "effervescent")
+
+
+def trier_lignes(lignes, colonne, ordre):
+    """Les valeurs absentes restent en fin de liste, dans les deux sens."""
+    def valeur(ligne):
+        contenu = ligne[colonne]
+        return database.normaliser(contenu) if isinstance(contenu, str) else contenu
+
+    presentes = [ligne for ligne in lignes if ligne[colonne] is not None]
+    absentes = [ligne for ligne in lignes if ligne[colonne] is None]
+    presentes.sort(key=valeur, reverse=ordre == "desc")
+    return presentes + absentes
+
+
+def lire_note(texte):
+    try:
+        return int(texte)
+    except ValueError:
+        raise ValueError("La note doit être un entier de 0 à 20.") from None
+
+
 def creer_app(config=None):
     app = Flask(__name__)
     app.config.update(
@@ -126,7 +153,27 @@ def creer_app(config=None):
         return f"{centimes / 100:,.2f}".replace(",", " ").replace(".", ",") + " €"
 
     def afficher_cave(code=200):
-        return render_template("index.html", **database.consulter_cave(app.config["DATABASE"], g.utilisateur.id)), code
+        cave = database.consulter_cave(app.config["DATABASE"], g.utilisateur.id)
+        recherche = database.normaliser(request.args.get("recherche", ""))
+        type_vin = request.args.get("type", "")
+        etagere_id = request.args.get("etagere", type=int)
+        tri = request.args.get("tri", "")
+        ordre = request.args.get("ordre", "asc")
+
+        def correspond(ligne):
+            texte = database.normaliser(ligne["nom_cuvee"] + " " + ligne["domaine"])
+            return recherche in texte and (not type_vin or ligne["type"] == type_vin)
+
+        vins = [vin for vin in cave["vins"] if correspond(vin)]
+        bouteilles = [bouteille for bouteille in cave["bouteilles"] if correspond(bouteille)]
+        if etagere_id is not None:
+            bouteilles = [bouteille for bouteille in bouteilles if bouteille["etagere_id"] == etagere_id]
+        if tri in TRIS_VINS:
+            vins = trier_lignes(vins, tri, ordre)
+        if tri in TRIS_STOCK:
+            bouteilles = trier_lignes(bouteilles, tri, ordre)
+        cave.update(catalogue=cave["vins"], vins=vins, bouteilles=bouteilles, tris=TRIS_STOCK, types_vins=TYPES_VINS)
+        return render_template("index.html", **cave), code
 
     @app.get("/")
     def accueil():
@@ -194,6 +241,7 @@ def creer_app(config=None):
                 app.config["DATABASE"], request.form.get("domaine", ""),
                 request.form.get("nom_cuvee", ""), request.form.get("type", ""),
                 entier_positif(request.form.get("millesime")), request.form.get("region", ""),
+                request.form.get("description", ""), request.form.get("photo", ""),
             )
         except ValueError as erreur:
             flash(str(erreur), "erreur")
@@ -245,6 +293,82 @@ def creer_app(config=None):
             return afficher_cave(400)
         flash("Bouteille retirée. Une place est libérée sur son étagère.", "succes")
         return redirect(url_for("accueil", _anchor="stock"))
+
+
+    @app.route("/profil", methods=["GET", "POST"])
+    def profil():
+        if request.method == "POST":
+            try:
+                database.modifier_profil(
+                    app.config["DATABASE"], g.utilisateur,
+                    request.form.get("identifiant", ""), request.form.get("email", ""),
+                )
+            except ValueError as erreur:
+                flash(str(erreur), "erreur")
+                return render_template("profil.html"), 400
+            flash("Profil mis à jour !", "succes")
+            return redirect(url_for("profil"))
+        return render_template("profil.html")
+
+    @app.get("/vins/<int:vin_id>")
+    def fiche_vin(vin_id):
+        try:
+            vin, evaluations, moyenne = database.consulter_vin(app.config["DATABASE"], vin_id)
+        except LookupError:
+            abort(404)
+        return render_template("vin.html", vin=vin, evaluations=evaluations, moyenne=moyenne)
+
+    @app.get("/historique")
+    def historique():
+        degustations = database.consulter_historique(
+            app.config["DATABASE"], g.utilisateur.id, request.args.get("ordre")
+        )
+        return render_template("historique.html", degustations=degustations)
+
+    @app.post("/bouteilles/<int:bouteille_id>/deplacer")
+    def deplacer_bouteille(bouteille_id):
+        try:
+            database.deplacer_bouteille(
+                app.config["DATABASE"], g.utilisateur.id, bouteille_id,
+                entier_positif(request.form.get("destination")),
+            )
+        except PermissionError:
+            abort(404)
+        except ValueError as erreur:
+            flash(str(erreur), "erreur")
+            return afficher_cave(400)
+        flash("Bouteille déplacée !", "succes")
+        return redirect(url_for("accueil", _anchor="stock"))
+
+    @app.post("/bouteilles/<int:bouteille_id>/archiver")
+    def archiver_bouteille(bouteille_id):
+        try:
+            database.archiver_bouteille(
+                app.config["DATABASE"], g.utilisateur.id, bouteille_id,
+                lire_note(request.form.get("note", "")), request.form.get("commentaire", ""),
+            )
+        except PermissionError:
+            abort(404)
+        except ValueError as erreur:
+            flash(str(erreur), "erreur")
+            return afficher_cave(400)
+        flash("Dégustation enregistrée ! La bouteille a quitté le stock.", "succes")
+        return redirect(url_for("historique"))
+
+    @app.post("/historique/<int:bouteille_id>/evaluation")
+    def modifier_evaluation(bouteille_id):
+        try:
+            database.modifier_evaluation(
+                app.config["DATABASE"], g.utilisateur.id, bouteille_id,
+                lire_note(request.form.get("note", "")), request.form.get("commentaire", ""),
+            )
+        except PermissionError:
+            abort(404)
+        except ValueError as erreur:
+            flash(str(erreur), "erreur")
+            return historique(), 400
+        flash("Évaluation mise à jour !", "succes")
+        return redirect(url_for("historique"))
 
     return app
 

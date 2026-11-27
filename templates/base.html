@@ -33,9 +33,10 @@
         <li><a href="{{ url_for('accueil', _anchor='etageres') }}">Mes étagères</a></li>
         <li><a href="{{ url_for('accueil', _anchor='catalogue') }}">Catalogue</a></li>
         <li><a href="{{ url_for('accueil', _anchor='stock') }}">Mes bouteilles</a></li>
+        <li><a href="{{ url_for('historique') }}">Historique</a></li>
       </ul>
       <div class="account">
-        <span class="account-name" title="{{ g.utilisateur.identifiant }}">{{ g.utilisateur.identifiant }}</span>
+        <a class="account-name" href="{{ url_for('profil') }}" title="Modifier mon profil">{{ g.utilisateur.identifiant }}</a>
         <form action="{{ url_for('deconnexion') }}" method="post">
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
           <button class="logout" type="submit">Déconnexion</button>

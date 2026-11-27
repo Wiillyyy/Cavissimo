@@ -1,0 +1,29 @@
+@startuml
+actor Utilisateur
+boundary "Flask · app.py" as Web
+control "archiver_bouteille · database.py" as Service
+entity "Evaluation · models.py" as Evaluation
+database SQLite
+Utilisateur -> Web : POST /bouteilles/{id}/archiver\nnote et commentaire
+Web -> Web : vérifier session et formulaire
+Web -> Service : archiver_bouteille(utilisateur_id, id, note, commentaire)
+Service -> Evaluation : créer et valider la note
+alt Note et commentaire valides
+  Service -> SQLite : BEGIN IMMEDIATE
+  Service -> SQLite : chercher la bouteille active du propriétaire
+  alt Bouteille accessible
+    Service -> SQLite : retirer le lien vers l'étagère
+    Service -> SQLite : insérer l'évaluation
+    Service -> SQLite : COMMIT
+    Service --> Web : archivage réussi
+    Web --> Utilisateur : redirection vers l'historique
+  else Bouteille inaccessible
+    Service -> SQLite : ROLLBACK
+    Service --> Web : PermissionError
+    Web --> Utilisateur : 404
+  end
+else Données invalides
+  Service --> Web : ValueError
+  Web --> Utilisateur : 400 avec un message
+end
+@enduml

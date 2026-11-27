@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titre %}Mon historique - Cavissimo{% endblock %}
+{% block contenu %}
+<section class="detail-page">
+  <div class="page-heading"><h1 class="page-title">Mon historique de dégustations</h1></div>
+  {% for categorie, message in get_flashed_messages(with_categories=true) %}
+    <p class="message {{ categorie }}" role="alert">{{ message }}</p>
+  {% endfor %}
+  <form class="panel catalogue-filtres" method="get" action="{{ url_for('historique') }}">
+    <div><label for="ordre">Trier par</label>
+    <select id="ordre" name="ordre">
+      <option value="">Date, de la plus récente à la plus ancienne</option>
+      <option value="asc" {% if request.args.get('ordre') == 'asc' %}selected{% endif %}>Note croissante</option>
+      <option value="desc" {% if request.args.get('ordre') == 'desc' %}selected{% endif %}>Note décroissante</option>
+    </select></div>
+    <button type="submit">Appliquer</button>
+  </form>
+  {% for degustation in degustations %}
+  <article class="panel history-card">
+    <header class="review">
+      <div>
+        <h2>{{ degustation.nom_cuvee }}</h2>
+        <p>{{ degustation.domaine }} · Bouteille #{{ degustation.bouteille_id }} · Dégustée le {{ degustation.date_sortie }}</p>
+      </div>
+      <span class="review-score">{{ degustation.note }}/20</span>
+    </header>
+    {% if degustation.commentaire %}<p>{{ degustation.commentaire }}</p>{% endif %}
+    <details class="history-edit">
+      <summary>Modifier l’évaluation</summary>
+      <form method="post" action="{{ url_for('modifier_evaluation', bouteille_id=degustation.bouteille_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+        <label for="note-{{ degustation.bouteille_id }}">Note sur 20</label>
+        <input id="note-{{ degustation.bouteille_id }}" name="note" type="number" min="0" max="20" required value="{{ degustation.note }}">
+        <label for="commentaire-{{ degustation.bouteille_id }}">Commentaire public (facultatif)</label>
+        <textarea id="commentaire-{{ degustation.bouteille_id }}" name="commentaire" maxlength="1000">{{ degustation.commentaire }}</textarea>
+        <button type="submit">Enregistrer</button>
+      </form>
+    </details>
+  </article>
+  {% else %}
+    <p class="panel wine-meta">Votre historique est vide.</p>
+  {% endfor %}
+</section>
+{% endblock %}

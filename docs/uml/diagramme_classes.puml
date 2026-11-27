@@ -1,74 +1,65 @@
-@startuml diagramme_classes
-
+@startuml
 class Utilisateur {
-  - id : int
-  - identifiant : str
-  - email : str
-  - mot_de_passe_hash : str
-  + creer(identifiant, email, mot_de_passe) : Utilisateur
-  + verifier_mot_de_passe(mot_de_passe) : bool
+  +id : int
+  +identifiant : str
+  +email : str
+  +mot_de_passe_hash : str
+  +creer(identifiant, email, mot_de_passe) : Utilisateur
+  +verifier_mot_de_passe(mot_de_passe) : bool
 }
-
 class Cave {
-  - id : int
-  - utilisateur_id : int
-  + MAX_ETAGERES : int = 5
-  + verifier_ajout_etagere(nombre_actuel) : void
-  + verifier_proprietaire(utilisateur_id) : void
-  + ajouter_etagere(nom, capacite) : Etagere
-  + supprimer_etagere(etagere) : void
-  + occupation_globale() : float
+  +id : int
+  +utilisateur_id : int
+  +verifier_proprietaire(utilisateur_id)
+  +verifier_ajout_etagere(nombre_actuel)
 }
-
 class Etagere {
-  - id : int
-  - nom : str
-  - capacite_max : int
-  + occupation() : int
-  + peut_accueillir(n) : bool
-  + changer_capacite(nouvelle) : void
-  + renommer(nom) : void
-  + verifier_suppression() : void
+  +nom : str
+  -_capacite_max : int
+  -_bouteilles : list
+  +occupation() : int
+  +peut_accueillir(nombre) : bool
+  +ajouter_bouteille(bouteille)
+  +changer_capacite(nouvelle)
+  +renommer(nom)
+  +verifier_suppression()
 }
-
 class Vin {
-  - id : int
-  - domaine : str
-  - nom_cuvee : str
-  - type : str
-  - millesime : int
-  - region : str
-  - description : str
-  - photo : str
-  + note_moyenne() : float
+  +domaine : str
+  +nom_cuvee : str
+  +type : str
+  +millesime : int
+  +region : str
+  +valider_fiche(description, photo)
 }
-
 class Bouteille {
-  - id : int
-  - prix_achat : float
-  - date_ajout : date
-  - statut : str
-  + modifier_prix(prix_achat) : void
-  + deplacer(nouvelle_etagere) : void
-  + archiver(note, commentaire) : Evaluation
-  + retirer() : void
+  +vin : Vin
+  +prix_achat : float
+  +date_ajout : date
+  +statut : str
+  +etagere : Etagere
+  +modifier_prix(prix_achat)
 }
-
 class Evaluation {
-  - id : int
-  - note : int
-  - commentaire : str
-  - date : date
-  + modifier(note, commentaire) : void
+  +note : int
+  +commentaire : str
 }
-
-Utilisateur "1" *-- "1" Cave : possède
-Cave "1" *-- "0..*" Etagere : contient
-Utilisateur "1" -- "0..*" Bouteille : possède
-Etagere "0..1" -- "0..*" Bouteille : stocke
+class "database.py" as Services <<module>> {
+  +deplacer_bouteille(chemin, utilisateur_id, bouteille_id, destination_id)
+  +archiver_bouteille(chemin, utilisateur_id, bouteille_id, note, commentaire)
+  +modifier_evaluation(chemin, utilisateur_id, bouteille_id, note, commentaire)
+}
+Utilisateur "1" *-- "1" Cave
+Cave "1" *-- "0..*" Etagere
+Etagere "0..1" -- "0..*" Bouteille : stockage actif
 Vin "1" -- "0..*" Bouteille : référence
-Bouteille "1" -- "0..1" Evaluation : archivée avec
-Utilisateur "1" -- "0..*" Evaluation : rédige
-Vin "1" -- "0..*" Evaluation : concerne
-
+Bouteille "1" -- "0..1" Evaluation : dégustation
+Utilisateur "1" -- "0..*" Evaluation : auteur
+Services ..> Etagere
+Services ..> Evaluation
+note bottom of Services
+Les relations que les objets ne stockent pas directement
+sont conservées dans SQLite. Une bouteille archivée
+a une évaluation et n'a plus d'étagère.
+end note
 @enduml
