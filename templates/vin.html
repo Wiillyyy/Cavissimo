@@ -2,30 +2,37 @@
 {% block titre %}{{ vin.nom_cuvee }} - Cavissimo{% endblock %}
 {% block contenu %}
 <div class="detail-page">
+  <!-- Le lien ramène directement à la section catalogue sur l'accueil -->
   <a class="back-link" href="{{ url_for('accueil', _anchor='catalogue') }}"><span aria-hidden="true">←</span> Retour au catalogue</a>
   <section class="panel fiche-vin" aria-labelledby="nom-vin">
+    <!-- On met la photo seulement si elle a été renseignée -->
     {% if vin.photo %}<img class="wine-photo" src="{{ vin.photo }}" alt="Étiquette de {{ vin.nom_cuvee }}" referrerpolicy="no-referrer">{% endif %}
     <div class="wine-identity">
       <p class="wine-domaine">{{ vin.domaine }}</p>
       <h1 id="nom-vin" class="page-title">{{ vin.nom_cuvee }}</h1>
       <p class="wine-meta">{{ vin.type|capitalize }} · {{ vin.millesime }} · {{ vin.region }}</p>
+      <!-- On saute le paragraphe si la description est vide -->
       {% if vin.description %}<p class="wine-description">{{ vin.description }}</p>{% endif %}
     </div>
     <dl class="wine-score">
       <dt>Moyenne communautaire</dt>
+      <!-- Pas de moyenne à afficher si personne n'a encore donné de note -->
       {% if moyenne is none %}
       <dd class="wine-score-empty">Non évalué</dd>
       {% else %}
+      <!-- On arrondit la moyenne à 2 décimales max -->
       <dd class="wine-score-value">{{ '%g'|format(moyenne|round(2)) }}/20</dd>
       <dd class="wine-score-count">{{ evaluations|length }} {{ 'dégustation' if evaluations|length == 1 else 'dégustations' }}</dd>
       {% endif %}
     </dl>
   </section>
 
+  <!-- Les notes des autres membres, avec leur avis si ils en ont laissé un -->
   <section class="wine-reviews" aria-labelledby="titre-evaluations">
     <h2 id="titre-evaluations">Évaluations</h2>
     {% if evaluations %}
     <ul class="panel review-list">
+      <!-- Une ligne par dégustation avec le pseudo et la note sur 20 -->
       {% for evaluation in evaluations %}
       <li class="review">
         <div>

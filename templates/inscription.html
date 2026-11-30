@@ -12,23 +12,29 @@
 <section class="panel auth-panel" aria-labelledby="titre-inscription">
   <p class="hero-eyebrow">Bienvenue dans Cavissimo</p>
   <h2 id="titre-inscription">Créer un compte</h2>
+  <!-- Flask renvoie les erreurs ici, par exemple si l'identifiant est déjà pris -->
   {% for categorie, message in get_flashed_messages(with_categories=true) %}
   <p class="message {{ categorie }}" role="alert">{{ message }}</p>
   {% endfor %}
   <form action="{{ url_for('inscription') }}" method="post">
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
     <label for="identifiant">Identifiant</label>
+    <!-- Si le formulaire revient avec une erreur on garde l'identifiant et le mail -->
     <input id="identifiant" name="identifiant" autocomplete="username" required minlength="3" maxlength="40" aria-describedby="aide-identifiant" value="{{ request.form.get('identifiant', '') }}">
     <p class="field-help" id="aide-identifiant">Entre 3 et 40 caractères. La casse ne distingue pas deux comptes.</p>
     <label for="email">Adresse email</label>
+    <!-- Le type email vérifie déjà un peu le format dans le navigateur -->
     <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ request.form.get('email', '') }}">
     <label for="mot_de_passe">Mot de passe</label>
+    <!-- Le champ attend un nouveau mot de passe, pratique pour l'autoremplissage -->
     <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="new-password" required minlength="12" maxlength="128" aria-describedby="aide-mot-de-passe">
     <p class="field-help" id="aide-mot-de-passe">Entre 12 et 128 caractères. Une phrase longue est facile à retenir.</p>
     <label for="confirmation">Confirmer le mot de passe</label>
+    <!-- On fait retaper le mot de passe pour éviter les fautes de frappe -->
     <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
     <button type="submit">Créer ma cave</button>
   </form>
+  <!-- On peut revenir à la connexion depuis cette page -->
   <p class="auth-link">Déjà membre ? <a href="{{ url_for('connexion') }}">Me connecter</a></p>
 </section>
 {% endblock %}

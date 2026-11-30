@@ -2,6 +2,7 @@
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/cave.css') }}">
 {% endblock %}
+<!-- Le même champ avec les boutons + et − sert pour créer et modifier une étagère -->
 {% macro champ_capacite(id, valeur) %}
 <div class="capacity-control">
   <button type="button" data-step="-1" aria-label="Diminuer la capacité" aria-controls="{{ id }}">−</button>
@@ -19,10 +20,12 @@
       <p class="prototype">Votre stock est privé · Le catalogue est partagé entre les membres</p>
     </section>
 
+    <!-- Les petits messages après une action sur la cave arrivent au même endroit -->
     {% for categorie, message in get_flashed_messages(with_categories=true) %}
       <p class="message {{ categorie }}" role="alert">{{ message }}</p>
     {% endfor %}
 
+    <!-- Les chiffres ici concernent toute la cave, même si on filtre les bouteilles plus bas -->
     <section class="stats" aria-label="Indicateurs de la cave">
       <article class="stat"><p>Bouteilles en stock</p><strong>{{ stats.bouteilles }}</strong><span>{{ stats.references }} référence(s) distincte(s)</span></article>
       <article class="stat"><p>Étagères</p><strong>{{ stats.etageres }}</strong><span>{{ stats.capacite }} place(s) au total</span></article>
@@ -35,17 +38,21 @@
       <div class="cellar-room">
         <div class="cellar-room-header"><div><p>LA RÉSERVE</p><span>Collection de {{ g.utilisateur.identifiant }}</span></div><span class="cellar-private">Cave privée</span></div>
         <div class="cellar-scene">
+            <!-- On fait aussi les emplacements vides pour pouvoir cliquer dessus -->
             {% for numero in range(emplacements_etageres) %}
             {% set etagere = etageres[numero] if numero < etageres|length else none %}
+            <!-- Pour le dessin on affiche max 10 places, en rangées de 5 -->
             {% set places_affichees = [etagere.capacite_max, 10]|min if etagere else 10 %}
             {% set niveaux = 1 if places_affichees <= 5 else 2 %}
             <article class="cellar-slot {{ 'is-built' if etagere else 'is-vacant' }}">
+              <!-- Sur un emplacement libre, le clic descend au formulaire de création -->
               {% if not etagere %}<a class="slot-create" href="#creer-etagere" aria-label="Créer l'étagère de l'emplacement {{ numero + 1 }}">{% endif %}
               <div class="rack-3d" aria-hidden="true">
                 <div class="rack-face {{ 'is-single-row' if niveaux == 1 else '' }}">
                   {% for niveau in range(niveaux) %}
                   <div class="rack-tier">
                     {% for colonne in range([5, places_affichees - niveau * 5]|min) %}
+                    <!-- On compte les places à la suite pour savoir quelles bouteilles colorier -->
                     {% set position = niveau * 5 + colonne %}
                     <svg class="rack-bottle {{ 'is-filled' if etagere and position < etagere.occupation else '' }}" viewBox="0 0 24 64" focusable="false">
                       <path class="bottle-body" d="M9 4h6v15c0 5 5 6 5 12v26c0 4-2 5-8 5s-8-1-8-5V31c0-6 5-7 5-12Z"/>
@@ -65,10 +72,12 @@
                 <h3 title="{{ etagere.nom if etagere else 'Emplacement disponible' }}">{{ etagere.nom if etagere else 'Emplacement libre' }}</h3>
                 {% if etagere %}
                 <p>{{ etagere.occupation }} <span>/ {{ etagere.capacite_max }} bouteilles</span></p>
+                <!-- La barre compare les bouteilles rangées à la vraie capacité de l'étagère -->
                 <progress value="{{ etagere.occupation }}" max="{{ etagere.capacite_max }}" aria-label="Occupation de {{ etagere.nom }}"></progress>
                 {% set places = etagere.capacite_max - etagere.occupation %}
                 <span class="slot-status">{{ places }} {{ 'places libres' if places > 1 else 'place libre' }}</span>
                 <a class="shelf-stock-link" href="{{ url_for('accueil', etagere=etagere.id, _anchor='stock') }}">Voir les bouteilles <span aria-hidden="true">→</span></a>
+                <!-- Le formulaire reste replié tant qu'on clique pas sur Modifier -->
                 <details class="shelf-edit">
                   <summary>Modifier l’étagère</summary>
                   <form action="{{ url_for('modifier_etagere', etagere_id=etagere.id) }}" method="post">
@@ -82,6 +91,7 @@
                 </details>
                 <details class="shelf-edit shelf-delete">
                   <summary>Supprimer l’étagère</summary>
+                  <!-- Il faut vider l'étagère avant de pouvoir la supprimer -->
                   {% if etagere.occupation == 0 %}
                   <form action="{{ url_for('supprimer_etagere', etagere_id=etagere.id) }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
@@ -106,6 +116,7 @@
         <div class="builder-intro"><p class="hero-eyebrow">À vous de composer</p><h3>{{ 'Votre cave est complète.' if etageres|length >= max_etageres else 'La prochaine a déjà sa place.' }}</h3><p>{{ 'Vos cinq emplacements sont occupés.' if etageres|length >= max_etageres else 'Un nom, une capacité, et votre nouvelle étagère prend vie.' }}</p></div>
         <form action="{{ url_for('creer_etagere') }}" method="post">
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+          <!-- Tous les champs sont bloqués quand il y a déja le max d'étagères -->
           <fieldset class="builder-fields" {% if etageres|length >= max_etageres %}disabled{% endif %}>
             <div><label for="nom">Nom de l’étagère</label><input id="nom" name="nom" placeholder="Les rouges de Savoie" required maxlength="100" value="{{ request.form.get('nom', '') }}"></div>
             <div>
@@ -120,6 +131,7 @@
 
     <section id="catalogue" class="section">
       <div class="section-title"><div><p class="hero-eyebrow">02 · Découvrir</p><h2>Le catalogue des vins</h2></div><span>{{ vins|length }} référence(s)</span></div>
+      <!-- La recherche et le tri passent dans l'URL, ça permet de garder les filtres -->
       <form class="panel catalogue-filtres" action="{{ url_for('accueil', _anchor='catalogue') }}" method="get">
         <div><label for="recherche">Nom ou domaine</label><input id="recherche" name="recherche" value="{{ request.args.get('recherche', '') }}"></div>
         <div><label for="filtre-type">Type de vin</label><select id="filtre-type" name="type">
@@ -135,6 +147,7 @@
         </select></div>
         <div class="filter-actions">
           <button type="submit">Appliquer</button>
+          <!-- Retour au catalogue avec une URL sans les paramètres de recherche -->
           <a class="filter-reset" href="{{ url_for('accueil', _anchor='catalogue') }}" aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 4v5h5M3.5 9a8.5 8.5 0 1 1 .8 7"/>
@@ -159,11 +172,13 @@
           </article>
           {% else %}
           <div class="panel empty">
+            <!-- Le message change selon si on a cherché un vin ou si le catalogue est vide -->
             {% if request.args.get('recherche') or request.args.get('type') %}Aucun vin ne correspond à la recherche.
             {% else %}<h3>Votre première référence</h3><p>Une fiche décrit un vin. Vous pourrez ensuite en ranger plusieurs exemplaires.</p>{% endif %}
           </div>
           {% endfor %}
         </div>
+        <!-- Ici on crée la fiche du vin. Les bouteilles s'ajoutent plus bas dans le stock. -->
         <form class="panel" action="{{ url_for('creer_vin') }}" method="post">
           <h3>Ajouter un vin au catalogue</h3>
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
@@ -176,6 +191,7 @@
           <label for="region">Région</label><input id="region" name="region" required maxlength="150" value="{{ request.form.get('region', '') }}">
           <label for="description">Description (facultative)</label><textarea id="description" name="description" maxlength="2000">{{ request.form.get('description', '') }}</textarea>
           <label for="photo">Adresse HTTPS de la photo de l’étiquette (facultative)</label>
+          <!-- Ici on colle l'adresse de la photo de l'étiquette -->
           <input id="photo" name="photo" type="url" maxlength="2048" value="{{ request.form.get('photo', '') }}">
           <button type="submit">Enregistrer le vin</button>
         </form>
@@ -183,6 +199,7 @@
     </section>
 
     <section id="stock" class="section">
+      <!-- On donne un lien pour enlever le filtre quand on vient d'une étagère -->
       {% if request.args.get('etagere') %}<p><a href="{{ url_for('accueil', _anchor='stock') }}">Voir toutes les étagères</a></p>{% endif %}
       <div class="section-title"><div><p class="hero-eyebrow">03 · Collectionner</p><h2>Mes bouteilles</h2></div><span>{{ stats.bouteilles }} exemplaire(s)</span></div>
       <form class="panel stock-form" action="{{ url_for('ajouter_bouteilles') }}" method="post">
@@ -190,7 +207,9 @@
         <p class="hint">Choisissez une référence et une étagère. Le prix s’applique à chaque bouteille.</p>
         {% if not catalogue or not etageres %}<p class="hint">Créez d’abord une étagère et une référence de vin pour commencer.</p>{% endif %}
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+        <!-- Sans vin ou sans étagère, il manque une info pour ranger la bouteille -->
         <fieldset {% if not catalogue or not etageres %}disabled{% endif %}>
+          <!-- Dans les listes on remet les choix saisis et on affiche les places encore libres -->
           <div class="stock-fields">
             <div><label for="vin_id">Référence de vin</label><select id="vin_id" name="vin_id" required><option value="">Choisir un vin</option>{% for vin in catalogue %}<option value="{{ vin.id }}" {% if request.form.get('vin_id') == vin.id|string %}selected{% endif %}>{{ vin.domaine }} · {{ vin.nom_cuvee }} · {{ vin.type }} · {{ vin.millesime }} · {{ vin.region }}</option>{% endfor %}</select></div>
             <div><label for="etagere_id">Étagère</label><select id="etagere_id" name="etagere_id" required><option value="">Choisir une étagère</option>{% for etagere in etageres %}<option value="{{ etagere.id }}" {% if request.form.get('etagere_id') == etagere.id|string %}selected{% endif %}>{{ etagere.nom }} ({{ etagere.capacite_max - etagere.occupation }} libres)</option>{% endfor %}</select></div>
@@ -201,6 +220,7 @@
         </fieldset>
       </form>
       {% if bouteilles %}
+      <!-- Le tableau liste chaque exemplaire, même quand plusieurs ont le même vin -->
       <div class="panel table-wrap" tabindex="0" role="region" aria-label="Bouteilles en stock"><table>
         <caption>Chaque ligne représente une bouteille physique.</caption>
         <thead><tr><th scope="col">N°</th><th scope="col">Vin</th><th scope="col">Type / Année</th><th scope="col">Étagère</th><th scope="col">Prix d’achat</th><th scope="col">Ajoutée le</th><th scope="col">Actions</th></tr></thead>
@@ -214,10 +234,12 @@
             <td>{{ bouteille.prix_centimes|euros }}</td>
             <td>{{ bouteille.date_ajout }}</td>
             <td>
+              <!-- Le même name pour ces menus permet d'en ouvrir un seul à la fois -->
               <details class="bottle-actions" name="actions-bouteille">
                 <summary aria-label="Actions pour la bouteille {{ bouteille.id }}">Actions</summary>
                 <div class="bottle-action-list">
                   <details class="bottle-edit">
+                    <!-- Après dégustation la bouteille passe dans l'historique avec sa note -->
                     <summary>Archiver après dégustation</summary>
                     <form action="{{ url_for('archiver_bouteille', bouteille_id=bouteille.id) }}" method="post">
                       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
@@ -233,10 +255,12 @@
                     <form action="{{ url_for('modifier_prix_bouteille', bouteille_id=bouteille.id) }}" method="post">
                       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
                       <label for="prix-{{ bouteille.id }}">Prix d’achat (€)</label>
+                      <!-- Le prix est stocké en centimes, on remet des euros pour pouvoir le modifier -->
                       <input id="prix-{{ bouteille.id }}" name="prix_achat" type="number" min="0" max="1000000" step="0.01" value="{{ '%.2f'|format(bouteille.prix_centimes / 100) }}" required>
                       <button type="submit">Enregistrer le prix</button>
                     </form>
                   </details>
+                  <!-- Il faut au moin une autre étagère pour déplacer la bouteille -->
                   {% if etageres|length > 1 %}
                   <details class="bottle-edit">
                     <summary>Déplacer</summary>
@@ -244,6 +268,7 @@
                       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
                       <label for="destination-{{ bouteille.id }}">Étagère de destination</label>
                       <select id="destination-{{ bouteille.id }}" name="destination" required>
+                        <!-- On enlève l'étagère actuelle des destinations -->
                         {% for etagere in etageres if etagere.id != bouteille.etagere_id %}
                         <option value="{{ etagere.id }}">{{ etagere.nom }} ({{ etagere.capacite_max - etagere.occupation }} libres)</option>
                         {% endfor %}
@@ -252,6 +277,7 @@
                     </form>
                   </details>
                   {% endif %}
+                  <!-- Pour enlever une bouteille du stock sans la noter -->
                   <details class="bottle-remove">
                     <summary>Retirer</summary>
                     <form action="{{ url_for('retirer_bouteille', bouteille_id=bouteille.id) }}" method="post">

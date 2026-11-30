@@ -6,8 +6,10 @@
   {% for categorie, message in get_flashed_messages(with_categories=true) %}
     <p class="message {{ categorie }}" role="alert">{{ message }}</p>
   {% endfor %}
+  <!-- Le choix du tri passe dans l'URL vu que le formulaire est en GET -->
   <form class="panel catalogue-filtres" method="get" action="{{ url_for('historique') }}">
     <div><label for="ordre">Trier par</label>
+    <!-- On garde le tri choisi après avoir cliqué sur Appliquer -->
     <select id="ordre" name="ordre">
       <option value="">Date, de la plus récente à la plus ancienne</option>
       <option value="asc" {% if request.args.get('ordre') == 'asc' %}selected{% endif %}>Note croissante</option>
@@ -15,6 +17,7 @@
     </select></div>
     <button type="submit">Appliquer</button>
   </form>
+  <!-- Une carte par bouteille dégustée, même si c'est deux fois le même vin -->
   {% for degustation in degustations %}
   <article class="panel history-card">
     <header class="review">
@@ -25,18 +28,22 @@
       <span class="review-score">{{ degustation.note }}/20</span>
     </header>
     {% if degustation.commentaire %}<p>{{ degustation.commentaire }}</p>{% endif %}
+    <!-- Le formulaire s'ouvre seulement quand on veut modifier la note -->
     <details class="history-edit">
       <summary>Modifier l’évaluation</summary>
       <form method="post" action="{{ url_for('modifier_evaluation', bouteille_id=degustation.bouteille_id) }}">
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+        <!-- On met le numéro de bouteille dans les id pour les différencier -->
         <label for="note-{{ degustation.bouteille_id }}">Note sur 20</label>
         <input id="note-{{ degustation.bouteille_id }}" name="note" type="number" min="0" max="20" required value="{{ degustation.note }}">
         <label for="commentaire-{{ degustation.bouteille_id }}">Commentaire public (facultatif)</label>
+        <!-- On remet le commentaire déja écrit pour pouvoir le corriger -->
         <textarea id="commentaire-{{ degustation.bouteille_id }}" name="commentaire" maxlength="1000">{{ degustation.commentaire }}</textarea>
         <button type="submit">Enregistrer</button>
       </form>
     </details>
   </article>
+  <!-- Le else de la boucle s'affiche quand il y a zéro dégustation -->
   {% else %}
     <p class="panel wine-meta">Votre historique est vide.</p>
   {% endfor %}

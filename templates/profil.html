@@ -3,12 +3,16 @@
 {% block contenu %}
 <section class="detail-page profile-page">
   <div class="page-heading"><h1 class="page-title">Mon profil</h1></div>
+  <!-- On affiche le retour de l'enregistrement au dessus du formulaire -->
   {% for categorie, message in get_flashed_messages(with_categories=true) %}
     <p class="message {{ categorie }}" role="alert">{{ message }}</p>
   {% endfor %}
+  <!-- La même adresse sert à afficher le profil et à enregistrer les modifs -->
   <form class="panel" method="post" action="{{ url_for('profil') }}">
+    <!-- Le jeton de session part aussi avec les champs du profil -->
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
     <label for="identifiant">Identifiant</label>
+    <!-- Au départ on met les infos du compte. En cas d'erreur on garde la saisie. -->
     <input id="identifiant" name="identifiant" required minlength="3" maxlength="40" value="{{ request.form.get('identifiant', g.utilisateur.identifiant) }}">
     <label for="email">Adresse électronique</label>
     <input id="email" name="email" type="email" required maxlength="254" value="{{ request.form.get('email', g.utilisateur.email) }}">
