@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block titre %}Mon profil - Cavissimo{% endblock %}
-{# Le formulaire édite le profil du compte en session. Il ne contient pas de champ pour changer son mot de passe. #}{% block contenu %}
+{% block styles %}
+<script defer src="{{ url_for('static', filename='js/connexion.js') }}"></script>
+{% endblock %}
+{% block contenu %}
 <section class="detail-page profile-page">
   <div class="page-heading"><h1 class="page-title">Mon profil</h1></div>
   <!-- On affiche le retour de l'enregistrement au dessus du formulaire -->
@@ -17,6 +20,23 @@
     <label for="email">Adresse électronique</label>
     <input id="email" name="email" type="email" required maxlength="254" value="{{ request.form.get('email', g.utilisateur.email) }}">
     <button type="submit">Enregistrer le profil</button>
+  </form>
+
+  <form class="panel section" method="post" action="{{ url_for('changer_mot_de_passe') }}" data-cle="{{ cle_connexion }}">
+    <h2>Changer mon mot de passe</h2>
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <label for="mot-de-passe-actuel">Mot de passe actuel</label>
+    <input id="mot-de-passe-actuel" type="password" autocomplete="current-password" maxlength="128" required>
+    <label for="nouveau-mot-de-passe">Nouveau mot de passe</label>
+    <input id="nouveau-mot-de-passe" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+    <label for="confirmer-mot-de-passe">Confirmer le nouveau mot de passe</label>
+    <input id="confirmer-mot-de-passe" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+    <input type="hidden" name="cle_connexion">
+    <input type="hidden" name="iv_connexion">
+    <input type="hidden" name="connexion_chiffree">
+    <p id="erreur-chiffrement" class="message erreur" role="alert" hidden></p>
+    <noscript><p class="message erreur">Active JavaScript pour changer ton mot de passe.</p></noscript>
+    <button type="submit" disabled>Changer le mot de passe</button>
   </form>
 </section>
 {% endblock %}

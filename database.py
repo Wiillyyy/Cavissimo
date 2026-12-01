@@ -222,6 +222,20 @@ def modifier_profil(chemin, utilisateur, identifiant, email):
         raise ValueError("Cet identifiant est déjà utilisé.") from None
 
 
+def changer_mot_de_passe(chemin, utilisateur, actuel, nouveau):
+    if not 1 <= len(actuel) <= 128 or not utilisateur.verifier_mot_de_passe(actuel):
+        raise ValueError("Mot de passe actuel incorrect.")
+    compte = Utilisateur.creer(utilisateur.identifiant, utilisateur.email, nouveau)
+    with connexion(chemin) as base:
+        # Si un autre changement a déjà remplacé le hash, cette demande ne peut plus l’écraser.
+        resultat = base.execute(
+            "UPDATE utilisateurs SET mot_de_passe_hash = ? WHERE id = ? AND mot_de_passe_hash = ?",
+            (compte.mot_de_passe_hash, utilisateur.id, utilisateur.mot_de_passe_hash),
+        )
+        if resultat.rowcount != 1:
+            raise ValueError("Le mot de passe a changé. Réessaie avec le mot de passe actuel.")
+
+
 # On cherche le compte avec la clé normalisée, puis on demande à Werkzeug de vérifier le mot de passe.
 def authentifier(chemin, identifiant, mot_de_passe):
     with connexion(chemin) as base:

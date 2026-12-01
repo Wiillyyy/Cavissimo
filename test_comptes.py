@@ -72,6 +72,22 @@ class TestComptes(ScenarioWeb):
         with database.connexion(self.chemin) as base:
             self.assertEqual(base.execute("SELECT COUNT(*) FROM utilisateurs").fetchone()[0], 0)
 
+    def test_changer_mot_de_passe_depuis_le_profil(self):
+        self.inscrire()
+        url = "/profil/mot-de-passe"
+        actuel = "une phrase de test 123"
+        nouveau = "une nouvelle phrase secrète"
+        donnees = {"mot_de_passe": actuel, "nouveau": nouveau, "confirmation": nouveau}
+        self.assertEqual(self.client.post(url, data={}).status_code, 400)
+        self.assertEqual(self.envoyer(url, {**donnees, "mot_de_passe": "mauvais mot de passe"}).status_code, 400)
+        self.assertEqual(self.envoyer(url, {**donnees, "confirmation": actuel}).status_code, 400)
+        self.assertIsNotNone(database.authentifier(self.chemin, "William", actuel))
+        reponse = self.envoyer(url, donnees)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertIn("Mot de passe modifié !", reponse.get_data(as_text=True))
+        self.assertIsNone(database.authentifier(self.chemin, "William", actuel))
+        self.assertIsNotNone(database.authentifier(self.chemin, "William", nouveau))
+
     def test_connexion_refuse_un_mot_de_passe_en_clair(self):
         self.inscrire()
         self.envoyer("/deconnexion", {})

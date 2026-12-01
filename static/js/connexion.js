@@ -2,8 +2,7 @@ const formulaire = document.querySelector("form[data-cle]");
 const bouton = formulaire.querySelector('button[type="submit"]');
 const erreur = document.getElementById("erreur-chiffrement");
 const champs = formulaire.elements;
-const motDePasse = document.getElementById("mot_de_passe");
-const confirmation = document.getElementById("confirmation");
+const champsMotDePasse = formulaire.querySelectorAll('input[type="password"]');
 
 function afficherErreur(message) {
   erreur.textContent = message;
@@ -27,9 +26,8 @@ if (!globalThis.crypto?.subtle) {
     try {
       const subtile = globalThis.crypto.subtle;
       const encoder = new TextEncoder();
-      const contenu = confirmation
-        ? JSON.stringify([motDePasse.value, confirmation.value])
-        : motDePasse.value;
+      const saisies = Array.from(champsMotDePasse, (champ) => champ.value);
+      const contenu = saisies.length === 1 ? saisies[0] : JSON.stringify(saisies);
       const der = Uint8Array.from(atob(formulaire.dataset.cle), (caractere) => caractere.charCodeAt(0));
       const cleServeur = await subtile.importKey(
         "spki", der, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["wrapKey"],

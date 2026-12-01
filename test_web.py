@@ -31,15 +31,20 @@ class ScenarioWeb(unittest.TestCase):
 
     def envoyer(self, url, donnees, client=None):
         client = client or self.client
-        formulaire = client.get("/inscription" if url == "/inscription" else "/connexion")
+        page = {"/inscription": "/inscription", "/profil/mot-de-passe": "/profil"}.get(url, "/connexion")
+        formulaire = client.get(page)
         # Le client de test récupère le jeton de sa propre session avant de simuler le POST.
         with client.session_transaction() as session:
             jeton = session["csrf_token"]
-        if url in ("/connexion", "/inscription") and "mot_de_passe" in donnees:
+        if url in ("/connexion", "/inscription", "/profil/mot-de-passe") and "mot_de_passe" in donnees:
             donnees = donnees.copy()
             mot_de_passe = donnees.pop("mot_de_passe")
             if url == "/inscription":
                 mot_de_passe = json.dumps([mot_de_passe, donnees.pop("confirmation", "")], ensure_ascii=False)
+            if url == "/profil/mot-de-passe":
+                mot_de_passe = json.dumps([
+                    mot_de_passe, donnees.pop("nouveau"), donnees.pop("confirmation"),
+                ], ensure_ascii=False)
             contenu = mot_de_passe.encode("utf-8")
             spki = re.search(r'data-cle="([^"]+)"', formulaire.get_data(as_text=True))[1]
             cle_publique = serialization.load_der_public_key(b64decode(spki))

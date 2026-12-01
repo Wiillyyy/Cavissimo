@@ -150,6 +150,16 @@ def creer_app(config=None):
         except (ValueError, InvalidTag):
             raise ValueError("Formulaire chiffré invalide. Saisis à nouveau ton mot de passe.") from None
 
+    def lire_mots_de_passe(nombre):
+        try:
+            saisies = json.loads(dechiffrer_formulaire(taille_max=nombre * 768 + 32))
+        except (json.JSONDecodeError, RecursionError):
+            saisies = None
+        if (not isinstance(saisies, list) or len(saisies) != nombre
+                or not all(isinstance(saisie, str) for saisie in saisies)):
+            raise ValueError("Formulaire chiffré invalide.")
+        return saisies
+
     # GET affiche la page. POST vérifie la confirmation et demande à SQLite de créer le compte et sa cave.
     @app.route("/inscription", methods=["GET", "POST"])
     def inscription():
@@ -158,14 +168,7 @@ def creer_app(config=None):
         if request.method == "POST":
             try:
                 # Le navigateur chiffre les deux saisies ensemble dans un tableau JSON.
-                try:
-                    saisies = json.loads(dechiffrer_formulaire(taille_max=2048))
-                except (json.JSONDecodeError, RecursionError):
-                    raise ValueError("Formulaire d’inscription chiffré invalide.") from None
-                if (not isinstance(saisies, list) or len(saisies) != 2
-                        or not all(isinstance(saisie, str) for saisie in saisies)):
-                    raise ValueError("Formulaire d’inscription chiffré invalide.")
-                mot_de_passe, confirmation = saisies
+                mot_de_passe, confirmation = lire_mots_de_passe(2)
                 if mot_de_passe != confirmation:
                     raise ValueError("Les deux mots de passe ne correspondent pas.")
                 utilisateur = database.inscrire(
@@ -393,10 +396,25 @@ def creer_app(config=None):
                 )
             except ValueError as erreur:
                 flash(str(erreur), "erreur")
-                return render_template("profil.html"), 400
+                return render_template("profil.html", cle_connexion=cle_publique_connexion), 400
             flash("Profil mis à jour !", "succes")
             return redirect(url_for("profil"))
-        return render_template("profil.html")
+        return render_template("profil.html", cle_connexion=cle_publique_connexion)
+
+    # Cette route prend le compte de la session et vérifie le mot de passe actuel avant le changement.
+    @app.post("/profil/mot-de-passe")
+    def changer_mot_de_passe():
+        try:
+            actuel, nouveau, confirmation = lire_mots_de_passe(3)
+            if nouveau != confirmation:
+                raise ValueError("Les deux nouveaux mots de passe ne correspondent pas.")
+            database.changer_mot_de_passe(app.config["DATABASE"], g.utilisateur, actuel, nouveau)
+        except ValueError as erreur:
+            flash(str(erreur), "erreur")
+            return render_template("profil.html", cle_connexion=cle_publique_connexion), 400
+        ouvrir_session(g.utilisateur)
+        flash("Mot de passe modifié !", "succes")
+        return redirect(url_for("profil"))
 
     # La fiche affiche le vin et les avis des membres. Les prix d’achat restent dans les caves.
     @app.get("/vins/<int:vin_id>")
