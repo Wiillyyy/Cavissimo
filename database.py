@@ -15,6 +15,15 @@ from models import Bouteille, Cave, Etagere, Evaluation, Utilisateur, Vin
 # qui permettrait de distinguer facilement les comptes existants.
 HASH_FACTICE = generate_password_hash("mot-de-passe-factice-inutilisable")
 
+#Le calcul qui vérifie un mot de passe prend volontairement du temps. Si Cavissimo répondait immédiatement quand l’identifiant
+# est inconnu, quelqu’un pourrait comparer les temps de réponse pour deviner quels comptes existent, 
+# même si le message affiché est identique.
+#C’est là que HASH_FACTICE intervient. Si le compte existe, Cavissimo vérifie le mot de passe contre le hash du compte. 
+#Si le compte est inconnu, il fait quand même une vérification contre le hash factice, 
+#puis renvoie toujours un échec. Les deux chemins font ainsi un travail similaire.
+#La chaîne "mot-de-passe-factice-inutilisable" peut être publique. 
+#Même si quelqu’un la saisit, le code ignore le résultat de cette vérification et refuse la connexion pour un identifiant inconnu.
+
 
 @contextmanager
 def connexion(chemin):
