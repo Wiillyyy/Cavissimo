@@ -1,17 +1,18 @@
 :root {
-  color-scheme: light;
-  --bg: #e8c657;
-  --bg-elevated: #fff8df;
-  --text: #25291c;
-  --text-dim: #4a4b35;
-  --accent-ink: #504607;
-  --saffron: #e5b72b;
-  --saffron-hover: #f3cb48;
-  --tint: #f5e7a4;
-  --field: #fffdf2;
-  --border: #c6b56f;
-  --control-border: #82743e;
-  --danger: #912f39;
+  color-scheme: dark;
+  --bg: #191b14;
+  --bg-elevated: #25271d;
+  --text: #f3f0de;
+  --text-dim: #c3c4ad;
+  /* Le safran clair sert au texte et aux contours. Le safran plus foncé sert aux fonds des boutons. */
+  --accent-ink: #e0c765;
+  --saffron: #cda83a;
+  --saffron-hover: #e5c358;
+  --tint: #3b3c28;
+  --field: #191c15;
+  --border: #474934;
+  --control-border: #797b57;
+  --danger: #f5a4a8;
   --font-display: "Playfair Display", serif;
   --font-body: "Inter", sans-serif;
 }
@@ -122,17 +123,17 @@ a:hover { color: var(--text); }
   justify-content: space-between;
   padding: 0.7rem 1.5rem;
   border-radius: 999px;
-  background: rgba(255, 248, 223, 0.95);
+  background: rgba(37, 39, 29, 0.95);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   border: 1px solid var(--border);
-  box-shadow: 0 8px 32px rgba(65, 58, 18, 0.12);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
   transition: background 0.3s ease, box-shadow 0.3s ease;
 }
 
 .navbar.scrolled .navbar-inner {
   background: var(--bg-elevated);
-  box-shadow: 0 8px 32px rgba(65, 58, 18, 0.18);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
 }
 
 .navbar-brand {
@@ -179,7 +180,7 @@ a:hover { color: var(--text); }
   height: 34px;
   border-radius: 50%;
   background: var(--saffron);
-  color: var(--text);
+  color: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -285,13 +286,14 @@ label { display: block; margin: 16px 0 7px; font-size: .82rem; color: var(--text
 input, select, textarea { width: 100%; min-width: 0; background: var(--field); border: 1px solid var(--control-border); color: var(--text); padding: 12px; border-radius: 8px; font: inherit; font-size: .9rem; }
 input::placeholder { color: var(--text-dim); }
 input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible, summary:focus-visible, .table-wrap:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
-button { background: var(--saffron); color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; border: 0; border-radius: 8px; padding: 13px 20px; margin-top: 22px; cursor: pointer; }
+button { background: var(--saffron); color: var(--bg); font: inherit; font-size: .85rem; font-weight: 600; border: 0; border-radius: 8px; padding: 13px 20px; margin-top: 22px; cursor: pointer; }
 button:hover { background: var(--saffron-hover); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 fieldset { border: 0; min-width: 0; }
 fieldset:disabled { opacity: .5; }
 fieldset:disabled button { cursor: not-allowed; }
 .stock-fields { display: grid; grid-template-columns: 2fr 1.4fr .7fr 1fr; gap: 16px; }
+/* Sur petit écran, seul le tableau défile horizontalement. */
 .table-wrap { overflow-x: auto; margin-top: 20px; }
 table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: .85rem; text-align: left; }
 caption { text-align: left; color: var(--text-dim); margin-bottom: 16px; }
@@ -301,8 +303,8 @@ td span { color: var(--text-dim); }
 td, h3 { overflow-wrap: anywhere; }
 .empty-stock { color: var(--text-dim); text-align: center; padding: 30px 10px; font-size: .9rem; }
 .message { padding: 16px 20px; margin: 0 0 24px; border: 1px solid; border-radius: 10px; line-height: 1.5; }
-.succes { border-color: #71916b; background: #e7f2d9; color: #294b32; }
-.erreur { border-color: #bd7782; background: #ffe6e4; color: #70242c; }
+.succes { border-color: #71916b; background: #243727; color: #cee6cb; }
+.erreur { border-color: #bd7782; background: #40262b; color: #ffd4d4; }
 footer { text-align: center; color: var(--text-dim); margin-top: 55px; padding-top: 25px; border-top: 1px solid var(--border); font-size: .75rem; }
 @media (max-width: 900px) {
   .auth-page { grid-template-columns: 1fr; gap: 30px; }
@@ -328,6 +330,7 @@ footer { text-align: center; color: var(--text-dim); margin-top: 55px; padding-t
   .section-title { align-items: start; flex-direction: column; }
   html { scroll-padding-top: 150px; }
 }
+/* On respecte le réglage de réduction des animations, y compris au chargement. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   #loader { display: none; }
@@ -396,7 +399,7 @@ textarea { display: block; min-height: 88px; resize: vertical; }
   align-items: center;
   gap: clamp(20px, 4vw, 38px);
   padding: clamp(22px, 5vw, 48px);
-  background: radial-gradient(ellipse at top left, #f5db78, transparent 75%), var(--bg-elevated);
+  background: radial-gradient(ellipse at top left, #46442a, transparent 75%), var(--bg-elevated);
   border-color: var(--border);
 }
 .wine-photo {

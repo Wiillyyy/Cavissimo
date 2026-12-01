@@ -12,6 +12,7 @@ class Utilisateur:
     """Un compte : le mot de passe en clair n'est jamais conservé."""
 
     def __init__(self, identifiant: str, email: str, mot_de_passe_hash: str, id=None):
+        # On retire les espaces aux extrémités avant validation et avant affichage.
         identifiant = identifiant.strip()
         email = email.strip()
         if not 3 <= len(identifiant) <= 40 or any(ord(c) < 32 for c in identifiant):
@@ -37,6 +38,7 @@ class Utilisateur:
 class Cave:
     """Une cave est rattachée à un seul utilisateur."""
 
+    # Cette constante limite le nombre d’étagères dans une cave. Chaque étagère a sa propre capacité.
     MAX_ETAGERES = 5
 
     def __init__(self, id: int, utilisateur_id: int):
@@ -62,6 +64,7 @@ class Vin:
                 raise ValueError("Les informations du vin doivent être renseignées.")
         if type not in ("rouge", "blanc", "rosé", "effervescent"):
             raise ValueError("Type de vin inconnu.")
+        # bool est une sous-classe de int en Python. On l’exclut pour accepter seulement un vrai millésime.
         if not isinstance(millesime, int) or isinstance(millesime, bool) or millesime <= 0:
             raise ValueError("Le millésime doit être un entier positif.")
 
@@ -79,6 +82,7 @@ class Vin:
             raise ValueError("La description ou l’adresse de l’image est trop longue.")
         # Les étiquettes fournies avec la démo sont des fichiers statiques locaux.
         etiquette_locale = re.fullmatch(r"/static/etiquettes/[a-z0-9-]+\.webp", photo)
+        # Le champ image peut rester vide. Hors étiquettes de démo, on attend une URL HTTPS avec un hôte.
         if photo and not etiquette_locale:
             try:
                 adresse = urlsplit(photo)
@@ -96,6 +100,7 @@ class Evaluation:
     def __init__(self, note, commentaire):
         if type(note) is not int or not 0 <= note <= 20:
             raise ValueError("La note doit être un entier de 0 à 20.")
+        # Un commentaire avec seulement des espaces est traité comme un commentaire vide.
         commentaire = commentaire.strip()
         if len(commentaire) > 1000:
             raise ValueError("Le commentaire est limité à 1 000 caractères.")
@@ -113,9 +118,11 @@ class Bouteille:
         self.modifier_prix(prix_achat)
         self.date_ajout = date.today()
         self.statut = "en stock"
+        # Tant qu’elle vient d’être créée en mémoire, la bouteille n’est rangée nulle part.
         self.etagere = None
 
     def modifier_prix(self, prix_achat: float):
+        # On écarte aussi les booléens et les valeurs non finies comme NaN.
         if (isinstance(prix_achat, bool)
                 or not isinstance(prix_achat, (int, float))
                 or not isfinite(prix_achat) or prix_achat < 0):
@@ -155,11 +162,13 @@ class Etagere:
 
     def peut_accueillir(self, nombre: int) -> bool:
         self._verifier_entier_positif(nombre)
+        # Le dernier emplacement libre peut être occupé, d’où le signe inférieur ou égal.
         return self.occupation() + nombre <= self.capacite_max
 
     def ajouter_bouteille(self, bouteille: Bouteille):
         if not isinstance(bouteille, Bouteille):
             raise ValueError("Il faut ajouter un objet Bouteille.")
+        # La référence vers l’étagère empêche de ranger deux fois le même objet.
         if bouteille.etagere is not None:
             raise ValueError("Cette bouteille est déjà rangée sur une étagère.")
         if bouteille.statut != "en stock":
@@ -173,6 +182,7 @@ class Etagere:
 
     def changer_capacite(self, nouvelle: int):
         self._verifier_entier_positif(nouvelle)
+        # On peut réduire à l’occupation actuelle. En dessous, des bouteilles n’auraient plus de place.
         if nouvelle < self.occupation():
             raise ValueError("La capacité ne peut pas être inférieure à l'occupation.")
         self._capacite_max = nouvelle
@@ -182,6 +192,7 @@ class Etagere:
             raise ValueError("Le nom de l'étagère doit contenir entre 1 et 100 caractères.")
         self.nom = nom.strip()
 
+    # Cette vérification sert à SQLite avant de supprimer la ligne de l’étagère.
     def verifier_suppression(self):
         if self.occupation() > 0:
             raise ValueError("Une étagère non vide ne peut pas être supprimée. Déplacez ou retirez ses bouteilles d'abord.")

@@ -30,6 +30,7 @@ class TestDegustations(ScenarioWeb):
         cave = database.consulter_cave(self.chemin, 1)
         return [etagere["occupation"] for etagere in cave["etageres"]]
 
+    # On vérifie la place disponible et le propriétaire de l’étagère de destination.
     def test_deplacement_controle_destination_et_proprietaire(self):
         print("[Test] On déplace une bouteille et on essaie aussi des destinations interdites ou pleines.", flush=True)
         self.assertEqual(self.occupations(), [5, 0])
@@ -43,6 +44,7 @@ class TestDegustations(ScenarioWeb):
         self.assertIn("#1</td>", stock)
         self.assertNotIn("#2</td>", stock)
 
+    # On contrôle le stock et l’historique pour vérifier que l’archivage a bien deux effets.
     def test_archivage_libere_une_place_et_reste_prive(self):
         print("[Test] On archive une bouteille et on vérifie la place libérée et la confidentialité de l'historique.", flush=True)
         url = "/bouteilles/1/archiver"
@@ -57,6 +59,7 @@ class TestDegustations(ScenarioWeb):
         self.assertEqual(self.envoyer("/bouteilles/1/retirer", {"confirmation": "oui"}).status_code, 404)
         self.assertEqual(len(database.consulter_historique(self.chemin, 1, None)), 1)
 
+    # Les dégustations d’un même compte comptent chacune dans la moyenne.
     def test_moyenne_et_modification_de_l_evaluation(self):
         print("[Test] On enregistre trois notes, puis on en change une pour vérifier que la moyenne suit.", flush=True)
         self.assertIn("Non évalué", self.client.get("/vins/1").get_data(as_text=True))

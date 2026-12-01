@@ -18,7 +18,7 @@
     <button type="submit">Appliquer</button>
   </form>
   <!-- Une carte par bouteille dégustée, même si c'est deux fois le même vin -->
-  {% for degustation in degustations %}
+{# Chaque carte correspond à un exemplaire archivé et permet de corriger son avis. #}  {% for degustation in degustations %}
   <article class="panel history-card">
     <header class="review">
       <div>

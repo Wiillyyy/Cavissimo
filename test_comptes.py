@@ -38,6 +38,7 @@ class TestComptes(ScenarioWeb):
         with database.connexion(self.chemin) as base:
             self.assertEqual(base.execute("SELECT COUNT(*) FROM utilisateurs").fetchone()[0], 0)
 
+    # On suit la session de la connexion à la déconnexion pour vérifier quand elle est renouvelée.
     def test_connexion_deconnexion_et_renouvellement_session(self):
         print("[Test] On se connecte, on vérifie le renouvellement de la session, puis on se déconnecte.", flush=True)
         self.inscrire()
@@ -58,6 +59,19 @@ class TestComptes(ScenarioWeb):
             self.assertNotEqual(jeton_connexion, session["csrf_token"])
         self.assertEqual(self.client.get("/deconnexion").status_code, 405)
         self.assertEqual(self.client.get("/").headers["Cache-Control"], "no-store")
+
+    def test_connexion_refuse_un_mot_de_passe_en_clair(self):
+        self.inscrire()
+        self.envoyer("/deconnexion", {})
+        self.client.get("/connexion")
+        with self.client.session_transaction() as session:
+            jeton = session["csrf_token"]
+        reponse = self.client.post("/connexion", data={
+            "identifiant": "William", "mot_de_passe": "une phrase de test 123", "csrf_token": jeton,
+        })
+        self.assertEqual(reponse.status_code, 400)
+        with self.client.session_transaction() as session:
+            self.assertNotIn("utilisateur_id", session)
 
     def test_injection_sql_et_erreur_generique(self):
         print("[Test] On vérifie que la connexion refuse une saisie malveillante avec un message générique.", flush=True)
@@ -94,6 +108,7 @@ class TestComptes(ScenarioWeb):
         with self.client.session_transaction() as session:
             self.assertEqual(session["utilisateur_id"], 1)
 
+    # Deux clients distincts permettent de comparer leurs stocks tout en vérifiant le catalogue commun.
     def test_deux_caves_privees_et_catalogue_commun(self):
         print("[Test] On compare deux comptes qui ont chacun leur stock et partagent le même catalogue.", flush=True)
         self.inscrire()
@@ -122,6 +137,7 @@ class TestComptes(ScenarioWeb):
 
 
 class TestMigration(unittest.TestCase):
+    # Les anciennes étagères doivent être attribuées au premier compte une seule fois.
     def test_ancien_stock_conserve_et_attribue_une_seule_fois(self):
         print("[Test] On ouvre deux fois une ancienne base et on vérifie que le stock est attribué une seule fois.", flush=True)
         with tempfile.TemporaryDirectory() as dossier:

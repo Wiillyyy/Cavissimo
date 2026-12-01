@@ -2,7 +2,14 @@
 # La classe ScenarioWeb prépare une base SQLite temporaire et un client pour les tests web.
 """Parcours HTTP réels avec une base temporaire, jamais la cave personnelle."""
 
+import os
+import re
 import tempfile
+from base64 import b64decode, b64encode
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import unittest
 from pathlib import Path
 
@@ -12,6 +19,7 @@ import database
 
 class ScenarioWeb(unittest.TestCase):
     def setUp(self):
+        # Une base neuve par test évite que l’ordre de la suite change les résultats.
         self.dossier = tempfile.TemporaryDirectory()
         self.addCleanup(self.dossier.cleanup)
         self.chemin = str(Path(self.dossier.name) / "test.sqlite3")
@@ -22,9 +30,23 @@ class ScenarioWeb(unittest.TestCase):
 
     def envoyer(self, url, donnees, client=None):
         client = client or self.client
-        client.get("/connexion")
+        formulaire = client.get("/connexion")
+        # Le client de test récupère le jeton de sa propre session avant de simuler le POST.
         with client.session_transaction() as session:
             jeton = session["csrf_token"]
+        if url == "/connexion" and "mot_de_passe" in donnees:
+            donnees = donnees.copy()
+            mot_de_passe = donnees.pop("mot_de_passe").encode("utf-8")
+            spki = re.search(r'data-cle="([^"]+)"', formulaire.get_data(as_text=True))[1]
+            cle_publique = serialization.load_der_public_key(b64decode(spki))
+            cle, iv = AESGCM.generate_key(256), os.urandom(12)
+            donnees.update(
+                cle_connexion=b64encode(cle_publique.encrypt(
+                    cle, padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None),
+                )).decode(),
+                iv_connexion=b64encode(iv).decode(),
+                connexion_chiffree=b64encode(AESGCM(cle).encrypt(iv, mot_de_passe, jeton.encode())).decode(),
+            )
         return client.post(url, data={**donnees, "csrf_token": jeton}, follow_redirects=True)
 
     def inscrire(self, identifiant="William", client=None):
@@ -113,6 +135,7 @@ class TestSite(ScenarioWeb):
         visiteur = self.app.test_client()
         self.assertEqual(visiteur.post("/etageres/1/capacite", data={"capacite": "5"}).status_code, 302)
 
+    # Le test vérifie qu’un lot trop grand ne laisse aucun ajout partiel.
     def test_ajout_multiple_refus_atomique_et_persistance(self):
         print("[Test] On essaie de ranger trop de bouteilles d'un coup et on vérifie que le stock reste intact.", flush=True)
         self.preparer_cave()
@@ -265,6 +288,7 @@ class TestSite(ScenarioWeb):
         nouvelle_app = creer_app(self.config)
         self.assertEqual(database.consulter_cave(nouvelle_app.config["DATABASE"], 1)["etageres"][0]["nom"], "Ma réserve")
 
+    # Si le nouveau nom est pris, la capacité ne doit pas non plus changer.
     def test_renommer_refuse_doublon_et_modification_partielle(self):
         print("[Test] On essaie un nom déjà utilisé et on vérifie qu'aucun champ n'a changé.", flush=True)
         self.preparer_cave()
@@ -293,6 +317,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(visiteur.post("/etageres/1/modifier", data=donnees).status_code, 302)
         self.assertEqual(database.consulter_cave(self.chemin, 1)["etageres"][0]["nom"], "Mes rouges")
 
+    # On vérifie le prix de l’exemplaire visé et le total du stock.
     def test_modifier_prix_un_seul_exemplaire_et_total(self):
         print("[Test] On change le prix d'un seul exemplaire et on contrôle le total de la cave.", flush=True)
         self.preparer_cave()
@@ -341,6 +366,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(reponse.status_code, 400)
         self.assertEqual(len(database.consulter_cave(self.chemin, 1)["etageres"]), 0)
 
+    # Les informations saisies par un membre doivent ressortir comme du texte dans la page.
     def test_html_utilisateur_echappe(self):
         print("[Test] On vérifie que le texte saisi par l'utilisateur s'affiche comme du texte dans le HTML.", flush=True)
         reponse = self.envoyer("/etageres", {"nom": "<script>alert(1)</script>", "capacite": "3"})

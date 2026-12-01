@@ -10,6 +10,7 @@ from app import creer_app
 MOT_DE_PASSE_DEMO = "cavissimo-demo-2026"
 
 
+# Les deux comptes ont des étagères séparées et utilisent les mêmes références de vins.
 def peupler_demo(chemin):
     alice = database.inscrire(chemin, "Alice", "alice@example.com", MOT_DE_PASSE_DEMO)
     bob = database.inscrire(chemin, "Bob", "bob@example.com", MOT_DE_PASSE_DEMO)
@@ -35,6 +36,7 @@ def peupler_demo(chemin):
     database.ajouter_bouteilles(chemin, bob.id, blancs["id"], vins["Les coteaux"], 2, 975)
 
     bouteilles = database.consulter_cave(chemin, alice.id)["bouteilles"]
+    # On prépare trois dégustations pour Alice afin que sa page Historique ait déjà des exemples.
     a_archiver = [bouteille for bouteille in bouteilles if bouteille["etagere_id"] == degustation["id"]]
     notes = [(16, "Bien équilibré."), (12, "Finale courte."), (17, "Souple et fruité.")]
     for bouteille, (note, commentaire) in zip(a_archiver, notes):
@@ -42,6 +44,7 @@ def peupler_demo(chemin):
 
 
 def main(port=5000):
+    # Répertoire jetable pour essayer le site sans modifier la vraie cave.
     with TemporaryDirectory() as dossier:
         chemin = str(Path(dossier) / "demo.sqlite3")
         app = creer_app({"DATABASE": chemin})

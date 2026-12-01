@@ -26,7 +26,7 @@
     {% endfor %}
 
     <!-- Les chiffres ici concernent toute la cave, même si on filtre les bouteilles plus bas -->
-    <section class="stats" aria-label="Indicateurs de la cave">
+{# Les indicateurs portent sur toute la cave, même quand on filtre le tableau. #}    <section class="stats" aria-label="Indicateurs de la cave">
       <article class="stat"><p>Bouteilles en stock</p><strong>{{ stats.bouteilles }}</strong><span>{{ stats.references }} référence(s) distincte(s)</span></article>
       <article class="stat"><p>Étagères</p><strong>{{ stats.etageres }}</strong><span>{{ stats.capacite }} place(s) au total</span></article>
       <article class="stat"><p>Occupation globale</p><strong>{{ (stats.occupation|string + ' %') if stats.occupation is not none else '-' }}</strong><span>{{ 'Créez votre première étagère' if stats.occupation is none else 'de la capacité totale' }}</span></article>
@@ -129,7 +129,7 @@
       </div>
     </section>
 
-    <section id="catalogue" class="section">
+{# Les filtres passent dans l’URL. Les valeurs sélectionnées sont reprises dans les champs ci-dessous. #}    <section id="catalogue" class="section">
       <div class="section-title"><div><p class="hero-eyebrow">02 · Découvrir</p><h2>Le catalogue des vins</h2></div><span>{{ vins|length }} référence(s)</span></div>
       <!-- La recherche et le tri passent dans l'URL, ça permet de garder les filtres -->
       <form class="panel catalogue-filtres" action="{{ url_for('accueil', _anchor='catalogue') }}" method="get">
@@ -198,7 +198,7 @@
       </div>
     </section>
 
-    <section id="stock" class="section">
+{# Le stock liste les exemplaires physiques. Le catalogue sert de liste de références au formulaire. #}    <section id="stock" class="section">
       <!-- On donne un lien pour enlever le filtre quand on vient d'une étagère -->
       {% if request.args.get('etagere') %}<p><a href="{{ url_for('accueil', _anchor='stock') }}">Voir toutes les étagères</a></p>{% endif %}
       <div class="section-title"><div><p class="hero-eyebrow">03 · Collectionner</p><h2>Mes bouteilles</h2></div><span>{{ stats.bouteilles }} exemplaire(s)</span></div>
@@ -225,7 +225,7 @@
         <caption>Chaque ligne représente une bouteille physique.</caption>
         <thead><tr><th scope="col">N°</th><th scope="col">Vin</th><th scope="col">Type / Année</th><th scope="col">Étagère</th><th scope="col">Prix d’achat</th><th scope="col">Ajoutée le</th><th scope="col">Actions</th></tr></thead>
         <tbody>
-          {% for bouteille in bouteilles %}
+{# On a une ligne et des actions par exemplaire, y compris si plusieurs bouteilles ont le même nom. #}          {% for bouteille in bouteilles %}
           <tr>
             <td>#{{ bouteille.id }}</td>
             <td><strong><a href="{{ url_for('fiche_vin', vin_id=bouteille.vin_id) }}">{{ bouteille.nom_cuvee }}</a></strong><br><span>{{ bouteille.domaine }}</span></td>

@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block titre %}Connexion - Cavissimo{% endblock %}
 {% block classe_page %}auth-page{% endblock %}
+{% block styles %}
+<script defer src="{{ url_for('static', filename='js/connexion.js') }}"></script>
+{% endblock %}
 {% block contenu %}
 <!-- La partie de présentation à côté du formulaire -->
 <section class="auth-intro">
@@ -17,16 +20,21 @@
   {% for categorie, message in get_flashed_messages(with_categories=true) %}
   <p class="message {{ categorie }}" role="alert">{{ message }}</p>
   {% endfor %}
-  <form action="{{ url_for('connexion') }}" method="post">
+  <form id="connexion" action="{{ url_for('connexion') }}" method="post" data-cle="{{ cle_connexion }}">
     <!-- Le jeton est envoyé avec le formulaire pour la vérif côté serveur -->
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
     <label for="identifiant">Identifiant</label>
     <!-- On remet l'identifiant déjà tapé pour éviter de le refaire -->
     <input id="identifiant" name="identifiant" autocomplete="username" required maxlength="40" value="{{ request.form.get('identifiant', '') }}">
-    <label for="mot_de_passe">Mot de passe</label>
+{# On retrouve l’identifiant saisi après un échec. Le mot de passe est à retaper. #}    <label for="mot_de_passe">Mot de passe</label>
     <!-- Le navigateur peut proposer le mot de passe déjà enregistré -->
-    <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required maxlength="128">
-    <button type="submit">Entrer dans ma cave</button>
+    <input id="mot_de_passe" type="password" autocomplete="current-password" required maxlength="128">
+    <input type="hidden" name="cle_connexion">
+    <input type="hidden" name="iv_connexion">
+    <input type="hidden" name="connexion_chiffree">
+    <p id="erreur-chiffrement" class="message erreur" role="alert" hidden></p>
+    <noscript><p class="message erreur">Active JavaScript pour te connecter.</p></noscript>
+    <button type="submit" disabled>Entrer dans ma cave</button>
   </form>
   <!-- Petit raccourci vers l'inscription si on arrive ici sans compte -->
   <p class="auth-link">Pas encore de compte ? <a href="{{ url_for('inscription') }}">Créer ma cave</a></p>

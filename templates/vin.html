@@ -17,7 +17,7 @@
     <dl class="wine-score">
       <dt>Moyenne communautaire</dt>
       <!-- Pas de moyenne à afficher si personne n'a encore donné de note -->
-      {% if moyenne is none %}
+{# Une moyenne absente et une note de zéro sont deux cas différents. #}      {% if moyenne is none %}
       <dd class="wine-score-empty">Non évalué</dd>
       {% else %}
       <!-- On arrondit la moyenne à 2 décimales max -->
@@ -28,7 +28,7 @@
   </section>
 
   <!-- Les notes des autres membres, avec leur avis si ils en ont laissé un -->
-  <section class="wine-reviews" aria-labelledby="titre-evaluations">
+{# La fiche affiche les avis liés au vin, même s’ils viennent de caves différentes. #}  <section class="wine-reviews" aria-labelledby="titre-evaluations">
     <h2 id="titre-evaluations">Évaluations</h2>
     {% if evaluations %}
     <ul class="panel review-list">

@@ -12,6 +12,7 @@ class TestEtagere(unittest.TestCase):
         self.vin = Vin("Domaine des amis", "Cuvée du partage", "rouge", 2022, "Savoie")
         self.etagere = Etagere("Mes rouges", 3)
 
+    # On contrôle aussi l’état du stock après le refus.
     def test_depassement_sans_modification_du_stock(self):
         print("[Test] On remplit une étagère de 3 places et on essaie d'ajouter une 4e bouteille.", flush=True)
         for _ in range(3):
@@ -22,6 +23,7 @@ class TestEtagere(unittest.TestCase):
         self.assertEqual(self.etagere.occupation(), 3)
         self.assertIsNone(bouteille_en_trop.etagere)
 
+    # Deux bouteilles physiques peuvent pointer vers le même objet Vin.
     def test_deux_exemplaires_partagent_la_meme_reference(self):
         print("[Test] On range deux bouteilles du même vin et on vérifie qu'elles partagent la fiche.", flush=True)
         premiere = Bouteille(self.vin, 12.50)
@@ -32,6 +34,7 @@ class TestEtagere(unittest.TestCase):
         self.assertIs(premiere.vin, seconde.vin)
         self.assertEqual(self.etagere.occupation(), 2)
 
+    # Cette fois on essaie de ranger le même objet deux fois.
     def test_meme_bouteille_ne_peut_pas_etre_rangee_deux_fois(self):
         print("[Test] On essaie de ranger deux fois la même bouteille.", flush=True)
         bouteille = Bouteille(self.vin, 12.50)

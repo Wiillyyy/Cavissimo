@@ -55,7 +55,7 @@
       {% endif %}
     </div>
   </nav>
-  <main id="tableau-de-bord" class="{% block classe_page %}{% endblock %}">
+{# Le layout commun place le contenu de chaque page entre la navigation et le pied de page. #}  <main id="tableau-de-bord" class="{% block classe_page %}{% endblock %}">
     <!-- Chaque page met son contenu ici -->
     {% block contenu %}{% endblock %}
     <!-- Le lien GitHub est dans le pied de page pour être dispo partout -->

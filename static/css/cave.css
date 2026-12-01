@@ -11,10 +11,11 @@
   gap: 28px 24px;
   padding: 32px clamp(16px, 3vw, 34px) 24px;
   isolation: isolate;
-  background: radial-gradient(ellipse at 18% 0, #fff7c0, transparent 60%), #ecdd9e;
+  background: radial-gradient(ellipse at 18% 0, #3b402c, transparent 60%), #20231a;
 }
 .cellar-slot { min-width: 0; text-align: center; position: relative; }
 .rack-3d { position: relative; height: 226px; margin: 0 8px 27px 0; transform: perspective(700px) rotateY(-13deg) rotateX(4deg); transform-style: preserve-3d; transition: transform .3s ease, filter .3s ease; }
+/* Les deux pseudo-éléments dessinent le dessus et le côté de l’étagère. */
 .rack-3d::before { content: ""; position: absolute; top: -12px; left: 6px; right: -7px; height: 13px; background: linear-gradient(90deg, #e3bf4c, #9d872d); transform: skewX(-45deg); border-top: 1px solid #fff2b0; }
 .rack-3d::after { content: ""; position: absolute; top: -6px; bottom: 6px; right: -13px; width: 14px; background: repeating-linear-gradient(0deg, #484b30 0 4px, #535538 5px 7px); transform: skewY(-43deg); border-right: 1px solid #767642; }
 .rack-face { position: relative; height: 100%; padding: 13px 10px 25px; display: grid; grid-template-rows: repeat(2, 1fr); gap: 6px; border: 5px solid #a88e36; border-bottom-width: 9px; background: repeating-linear-gradient(90deg, #383d2b 0 4px, #40442e 5px 6px, #3a3f2a 7px 10px); box-shadow: inset 0 0 25px #20231588, 3px 15px 20px #3735193b, -1px 0 0 #eed268; }
@@ -25,6 +26,7 @@
 .bottle-cap { fill: #353a29; stroke: #85876b; stroke-width: .8; }
 .bottle-label { fill: none; stroke: #64694c; stroke-width: .7; }
 .bottle-mark, .bottle-shine { fill: none; stroke: none; }
+/* Le template donne cette classe aux places occupées pour distinguer les bouteilles des silhouettes. */
 .is-filled .bottle-body { fill: #214943; stroke: #729683; filter: drop-shadow(1px 2px 2px #000a); }
 .is-filled .bottle-cap { fill: #deb537; stroke: #ffe792; }
 .is-filled .bottle-label { fill: #fff2c2; stroke: #c9b979; }
@@ -61,7 +63,7 @@
   font-size: .75rem;
   text-decoration: none;
 }
-.shelf-stock-link:hover { background: var(--saffron-hover); color: var(--text); }
+.shelf-stock-link:hover { background: #494a31; color: var(--text); }
 .shelf-edit { margin-top: 8px; text-align: left; }
 .shelf-edit summary { color: var(--accent-ink); font-size: .68rem; text-align: center; padding: 7px 0; }
 .shelf-edit summary:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
@@ -73,7 +75,7 @@
 .shelf-delete { margin-top: 0; }
 .shelf-delete summary { color: var(--danger); }
 .shelf-delete p { color: var(--text-dim); font-size: .68rem; line-height: 1.5; }
-.shelf-delete button { background: var(--danger); color: #fff8f5; }
+.shelf-delete button { background: #842e38; color: #fff8f5; }
 .shelf-delete button:hover { background: #742431; }
 .shelf-delete a { color: var(--accent-ink); }
 .bottle-actions > summary {
@@ -101,7 +103,7 @@
   transform: translateY(-2px) rotate(45deg);
 }
 .bottle-actions[open] > summary::after { transform: translateY(1px) rotate(225deg); }
-.bottle-actions > summary:hover, .bottle-actions[open] > summary { background: var(--saffron-hover); }
+.bottle-actions > summary:hover, .bottle-actions[open] > summary { background: #494a31; }
 .bottle-action-list { min-width: 165px; margin-top: 8px; }
 .bottle-action-list details + details { border-top: 1px solid var(--border); }
 .bottle-action-list details > summary { cursor: pointer; font-size: .78rem; }
@@ -110,7 +112,7 @@
 .bottle-remove summary:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .bottle-remove form { min-width: 150px; margin-top: 10px; padding: 12px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--bg-elevated); }
 .bottle-remove p { font-size: .75rem; line-height: 1.5; color: var(--text-dim); }
-.bottle-remove button { background: var(--danger); color: #fff8f5; font-size: .7rem; padding: 10px; margin-top: 12px; }
+.bottle-remove button { background: #842e38; color: #fff8f5; font-size: .7rem; padding: 10px; margin-top: 12px; }
 .bottle-remove button:hover { background: #742431; }
 .bottle-edit { min-width: 115px; }
 .bottle-edit summary { color: var(--accent-ink); padding: 8px 0; }
@@ -142,6 +144,7 @@
 .builder-fields > button { margin-top: 0; padding: 13px 14px; font-size: .75rem; white-space: nowrap; }
 .builder-fields > button > span { margin-left: 10px; }
 
+/* Les boutons restent masqués tant que le JavaScript n’a pas activé le contrôle. */
 .capacity-control button { display: none; }
 .capacity-control.is-enhanced {
   display: grid;
@@ -161,7 +164,7 @@
   color: var(--accent-ink);
   font-size: 1rem;
 }
-.capacity-control.is-enhanced button:hover:not(:disabled) { background: var(--saffron-hover); }
+.capacity-control.is-enhanced button:hover:not(:disabled) { background: #494a31; }
 .capacity-control.is-enhanced input {
   appearance: textfield;
   padding-inline: 3px;
