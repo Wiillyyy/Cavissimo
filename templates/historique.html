@@ -23,7 +23,7 @@
     <header class="review">
       <div>
         <h2>{{ degustation.nom_cuvee }}</h2>
-        <p>{{ degustation.domaine }} · Bouteille #{{ degustation.bouteille_id }} · Dégustée le {{ degustation.date_sortie }}</p>
+        <p>{{ degustation.domaine }} · Bouteille #{{ degustation.bouteille_id }} · Dégustée le {{ degustation.date_sortie|date_fr }}</p>
       </div>
       <span class="review-score">{{ degustation.note }}/20</span>
     </header>

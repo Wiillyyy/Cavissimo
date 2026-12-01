@@ -232,7 +232,7 @@
             <td>{{ bouteille.type }} · {{ bouteille.millesime }}</td>
             <td>{{ bouteille.etagere }}</td>
             <td>{{ bouteille.prix_centimes|euros }}</td>
-            <td>{{ bouteille.date_ajout }}</td>
+            <td>{{ bouteille.date_ajout|date_fr }}</td>
             <td>
               <!-- Le même name pour ces menus permet d'en ouvrir un seul à la fois -->
               <details class="bottle-actions" name="actions-bouteille">

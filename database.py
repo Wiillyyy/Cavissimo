@@ -25,6 +25,7 @@ HASH_FACTICE = generate_password_hash("mot-de-passe-factice-inutilisable")
 #Même si quelqu’un la saisit, le code ignore le résultat de cette vérification et refuse la connexion pour un identifiant inconnu.
 
 
+# Ce bloc gère la connexion SQLite du début à la fin. Il valide les écritures à la sortie du with et les annule si une exception remonte.
 @contextmanager
 def connexion(chemin):
     base = sqlite3.connect(chemin)
@@ -42,6 +43,7 @@ def connexion(chemin):
         base.close()
 
 
+# Au démarrage, on crée les tables qui manquent et on met les anciennes bases au format actuel.
 def initialiser(chemin):
     # Sauvegarde SQLite avant la migration de la première version, sans comptes.
     # backup() copie aussi les données éventuellement présentes dans le journal.
@@ -133,6 +135,7 @@ def initialiser(chemin):
         base.execute("PRAGMA user_version = 3")
 
 
+# La version 3 ajoute la fiche détaillée du vin et rattache chaque dégustation à un exemplaire physique.
 def migrer_degustations(base):
     """Conserve les bouteilles et permet une bouteille archivée sans étagère."""
     base.execute("ALTER TABLE vins ADD COLUMN description TEXT NOT NULL DEFAULT ''")
@@ -164,17 +167,20 @@ def migrer_degustations(base):
     """)
 
 
+# Cette forme sert à comparer ou à rechercher du texte. Les valeurs d’origine restent disponibles pour l’affichage.
 def normaliser(texte):
     """Ignore la casse et les espaces répétés pour identifier les doublons."""
     return " ".join(texte.split()).casefold()
 
 
+# Le reste du code manipule un objet Utilisateur. Quand la requête ne trouve personne, on propage None.
 def utilisateur_depuis_ligne(ligne):
     if ligne is None:
         return None
     return Utilisateur(ligne["identifiant"], ligne["email"], ligne["mot_de_passe_hash"], ligne["id"])
 
 
+# Flask appelle cette fonction avec l’identifiant de la session pour retrouver le compte courant.
 def charger_utilisateur(chemin, utilisateur_id):
     with connexion(chemin) as base:
         ligne = base.execute("SELECT * FROM utilisateurs WHERE id = ?", (utilisateur_id,)).fetchone()
@@ -216,6 +222,7 @@ def modifier_profil(chemin, utilisateur, identifiant, email):
         raise ValueError("Cet identifiant est déjà utilisé.") from None
 
 
+# On cherche le compte avec la clé normalisée, puis on demande à Werkzeug de vérifier le mot de passe.
 def authentifier(chemin, identifiant, mot_de_passe):
     with connexion(chemin) as base:
         ligne = base.execute("SELECT * FROM utilisateurs WHERE identifiant_cle = ?", (normaliser(identifiant),)).fetchone()
@@ -228,6 +235,7 @@ def authentifier(chemin, identifiant, mot_de_passe):
     return utilisateur if utilisateur.verifier_mot_de_passe(mot_de_passe) else None
 
 
+# Les fonctions de stock repartent de l’identifiant du compte connecté pour retrouver sa cave dans SQLite.
 def obtenir_cave(base, utilisateur_id):
     ligne = base.execute("SELECT * FROM caves WHERE utilisateur_id = ?", (utilisateur_id,)).fetchone()
     if ligne is None:
@@ -237,6 +245,7 @@ def obtenir_cave(base, utilisateur_id):
     return cave
 
 
+# On compte les étagères de la cave avant d’ajouter la suivante. SQLite vérifie aussi l’unicité du nom dans cette cave.
 def creer_etagere(chemin, utilisateur_id, nom, capacite):
     etagere = Etagere(nom, capacite)
     try:
@@ -254,6 +263,7 @@ def creer_etagere(chemin, utilisateur_id, nom, capacite):
         raise ValueError("Une étagère porte déjà ce nom.") from None
 
 
+# Le catalogue contient les références de vin. La valeur de retour indique si une nouvelle référence a été créée.
 def creer_vin(chemin, domaine, nom_cuvee, type_vin, millesime, region, description="", photo=""):
     vin = Vin(domaine, nom_cuvee, type_vin, millesime, region)
     description, photo = Vin.valider_fiche(description, photo)
@@ -272,6 +282,7 @@ def creer_vin(chemin, domaine, nom_cuvee, type_vin, millesime, region, descripti
         return resultat.rowcount == 1
 
 
+# On charge l’étagère et son stock sur la connexion déjà ouverte pour appliquer les règles métier dans la même transaction.
 def charger_etagere(base, utilisateur_id, etagere_id):
     """Reconstitue une étagère et ses objets après contrôle du propriétaire."""
     cave = obtenir_cave(base, utilisateur_id)
@@ -292,6 +303,7 @@ def charger_etagere(base, utilisateur_id, etagere_id):
     return etagere
 
 
+# Une étagère vide peut être supprimée. Le contrôle utilise les bouteilles encore présentes en base.
 def supprimer_etagere(chemin, utilisateur_id, etagere_id):
     with connexion(chemin) as base:
         # Aucun ajout ne peut se glisser entre le contrôle et la suppression.
@@ -301,6 +313,7 @@ def supprimer_etagere(chemin, utilisateur_id, etagere_id):
         base.execute("DELETE FROM etageres WHERE id = ?", (etagere_id,))
 
 
+# Ce formulaire peut changer le nom et la capacité en une seule fois.
 def modifier_etagere(chemin, utilisateur_id, etagere_id, nom, capacite):
     try:
         with connexion(chemin) as base:
@@ -316,6 +329,7 @@ def modifier_etagere(chemin, utilisateur_id, etagere_id, nom, capacite):
         raise ValueError("Une étagère porte déjà ce nom dans votre cave.") from None
 
 
+# Cette opération ne touche qu’à la capacité. Le modèle vérifie qu’il reste assez de place pour le stock actuel.
 def changer_capacite(chemin, utilisateur_id, etagere_id, nouvelle):
     with connexion(chemin) as base:
         # Le stock reste stable pendant la vérification et la modification.
@@ -325,6 +339,7 @@ def changer_capacite(chemin, utilisateur_id, etagere_id, nouvelle):
         base.execute("UPDATE etageres SET capacite_max = ? WHERE id = ?", (etagere.capacite_max, etagere_id))
 
 
+# Le lot utilise une seule référence de vin. S’il ne tient pas en entier, la transaction ne laisse aucune bouteille ajoutée.
 def ajouter_bouteilles(chemin, utilisateur_id, etagere_id, vin_id, quantite, prix_centimes):
     Etagere._verifier_entier_positif(quantite)
     if (not isinstance(prix_centimes, int) or isinstance(prix_centimes, bool)
@@ -337,6 +352,7 @@ def ajouter_bouteilles(chemin, utilisateur_id, etagere_id, vin_id, quantite, pri
         base.execute("BEGIN IMMEDIATE")
         etagere = charger_etagere(base, utilisateur_id, etagere_id)
         ligne_vin = base.execute("SELECT * FROM vins WHERE id = ?", (vin_id,)).fetchone()
+        # Une référence peut manquer si le formulaire contient un ancien identifiant. Le lot est alors refusé.
         if ligne_vin is None:
             raise ValueError("Sélectionne une étagère et un vin existants.")
 
@@ -372,12 +388,14 @@ def consulter_bouteille_active(base, utilisateur_id, bouteille_id):
     return ligne
 
 
+# On reconstruit un objet Bouteille à partir d’une ligne qui a déjà passé le contrôle d’accès.
 def charger_bouteille(base, utilisateur_id, bouteille_id):
     ligne = consulter_bouteille_active(base, utilisateur_id, bouteille_id)
     vin = Vin(ligne["domaine"], ligne["nom_cuvee"], ligne["type"], ligne["millesime"], ligne["region"])
     return Bouteille(vin, ligne["prix_centimes"] / 100)
 
 
+# Le prix concerne un exemplaire précis. En base, on garde les centimes entiers pour éviter les erreurs d’arrondi.
 def modifier_prix_bouteille(chemin, utilisateur_id, bouteille_id, prix_centimes):
     if (not isinstance(prix_centimes, int) or isinstance(prix_centimes, bool)
             or prix_centimes < 0):
@@ -389,6 +407,7 @@ def modifier_prix_bouteille(chemin, utilisateur_id, bouteille_id, prix_centimes)
         base.execute("UPDATE bouteilles SET prix_centimes = ? WHERE id = ?", (prix_centimes, bouteille_id))
 
 
+# Le retrait efface la ligne de stock et libère la place sur l’étagère. La fiche du vin reste dans le catalogue.
 def retirer_bouteille(chemin, utilisateur_id, bouteille_id):
     """Retire un exemplaire physique en conservant sa référence de vin."""
     with connexion(chemin) as base:
@@ -397,10 +416,12 @@ def retirer_bouteille(chemin, utilisateur_id, bouteille_id):
         base.execute("DELETE FROM bouteilles WHERE id = ?", (bouteille_id,))
 
 
+# Un déplacement change l’étagère de rattachement. L’exemplaire garde son prix et sa date d’ajout.
 def deplacer_bouteille(chemin, utilisateur_id, bouteille_id, destination_id):
     with connexion(chemin) as base:
         base.execute("BEGIN IMMEDIATE")
         bouteille = consulter_bouteille_active(base, utilisateur_id, bouteille_id)
+        # On refuse un déplacement vers l’étagère actuelle avant de vérifier la capacité de destination.
         if bouteille["etagere_id"] == destination_id:
             raise ValueError("Choisis une autre étagère.")
         # Cet appel vérifie le propriétaire de la destination et charge son stock actuel.
@@ -410,6 +431,7 @@ def deplacer_bouteille(chemin, utilisateur_id, bouteille_id, destination_id):
         base.execute("UPDATE bouteilles SET etagere_id = ? WHERE id = ?", (destination_id, bouteille_id))
 
 
+# L’archivage garde l’exemplaire pour l’historique et libère sa place en mettant son étagère à NULL.
 def archiver_bouteille(chemin, utilisateur_id, bouteille_id, note, commentaire):
     evaluation = Evaluation(note, commentaire)
     with connexion(chemin) as base:
@@ -423,6 +445,7 @@ def archiver_bouteille(chemin, utilisateur_id, bouteille_id, note, commentaire):
         """, (bouteille_id, utilisateur_id, date.today().isoformat(), evaluation.note, evaluation.commentaire))
 
 
+# La mise à jour vise à la fois la bouteille et l’auteur de l’avis.
 def modifier_evaluation(chemin, utilisateur_id, bouteille_id, note, commentaire):
     evaluation = Evaluation(note, commentaire)
     with connexion(chemin) as base:
@@ -435,6 +458,7 @@ def modifier_evaluation(chemin, utilisateur_id, bouteille_id, note, commentaire)
             raise PermissionError("Évaluation inaccessible.")
 
 
+# La fiche rassemble les avis des différents comptes qui ont dégusté ce vin.
 def consulter_vin(chemin, vin_id):
     with connexion(chemin) as base:
         vin = base.execute("SELECT * FROM vins WHERE id = ?", (vin_id,)).fetchone()
@@ -454,6 +478,7 @@ def consulter_vin(chemin, vin_id):
     return vin, evaluations, moyenne
 
 
+# Cette liste est privée. Le filtre sur l’auteur limite les résultats au compte connecté.
 def consulter_historique(chemin, utilisateur_id, ordre):
     with connexion(chemin) as base:
         historique = base.execute("""
@@ -467,11 +492,13 @@ def consulter_historique(chemin, utilisateur_id, ordre):
     return historique
 
 
+# On prépare les étagères et le stock du compte, le catalogue commun et les indicateurs du tableau de bord.
 def consulter_cave(chemin, utilisateur_id):
     with connexion(chemin) as base:
         # Les lectures du tableau de bord utilisent le même état de la base.
         base.execute("BEGIN")
         cave = obtenir_cave(base, utilisateur_id)
+        # Le LEFT JOIN garde les étagères vides dans le résultat. COUNT(b.id) leur donne une occupation de zéro.
         etageres = base.execute("""
             SELECT e.*, COUNT(b.id) AS occupation FROM etageres e
             LEFT JOIN bouteilles b ON b.etagere_id = e.id
@@ -493,6 +520,7 @@ def consulter_cave(chemin, utilisateur_id):
     # Les bouteilles récupèrent la moyenne de leur référence pour pouvoir être triées par note.
     moyennes = {vin["id"]: vin["moyenne"] for vin in vins}
     bouteilles = [dict(bouteille, moyenne=moyennes[bouteille["vin_id"]]) for bouteille in bouteilles]
+    # La capacité totale additionne les places de toutes les étagères installées.
     capacite = sum(e["capacite_max"] for e in etageres)
     # Pour une cave vide, on laisse le pourcentage d’occupation absent et on évite la division par zéro.
     stats = {

@@ -5,7 +5,7 @@ import os
 from base64 import b64decode, b64encode
 import secrets
 from decimal import Decimal, InvalidOperation
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
@@ -211,6 +211,13 @@ def creer_app(config=None):
         return redirect(url_for("connexion"))
 
     # Les templates utilisent le filtre euros pour afficher les centimes à la française.
+    @app.template_filter("date_fr")
+    def date_fr(valeur):
+        try:
+            return date.fromisoformat(valeur).strftime("%d/%m/%Y")
+        except (TypeError, ValueError):
+            return valeur if valeur is not None else ""
+
     @app.template_filter("euros")
     def euros(centimes):
         return f"{centimes / 100:,.2f}".replace(",", " ").replace(".", ",") + " €"
