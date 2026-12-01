@@ -100,7 +100,7 @@ Les références ci-dessous reprennent les sections et les règles **R1 à R12**
 | §5.1 · Consultation, recherche, filtres et tris | ✅ | Rechercher un nom ou un domaine, filtrer par type et trier dans les deux sens par domaine, nom, type, millésime, région, prix ou note communautaire. Trier les dégustations par note depuis **Historique**. [Code des tris](app.py#L40) et [test de recherche et de tri](test_degustations.py#L73). |
 | §5.2 · Afficher les cinq indicateurs et gérer une cave sans étagère | ✅ | Afficher l’accueil d’un nouveau compte, puis créer une étagère et remplir le stock. [Test de l’état vide](test_web.py#L64) et [calcul des indicateurs](database.py#L441). |
 | §6.1 et §6.2 · Application locale, base relationnelle, classes et responsabilités explicites | ✅ | [Choix de conception](#choix-de-conception) et [organisation du code](#organisation-du-code). |
-| §6.3 · Fournir les diagrammes UML | ✅ | [Les quatre diagrammes UML](#diagrammes-uml) couvrent les classes métier, les cas d’utilisation, l’activité d’archivage et la séquence d’archivage avec évaluation. |
+| §6.3 · Fournir les diagrammes UML | ✅ | [Les quatre diagrammes UML](#diagrammes-uml) couvrent les classes métier, les cas d’utilisation, l’activité d’archivage (diagramme facultatif) et la séquence d’archivage avec évaluation. |
 | §7 · Tester les cinq règles métier demandées et vérifier les refus, les accès et la persistance | ✅ | Les cinq règles sont couvertes par les tests du dépassement de capacité, du retrait, du déplacement, de l’archivage et de la moyenne indiqués plus haut. [Lancer les tests](#lancer-les-tests). |
 | §8 · Fournir le code, les dépendances, un guide, des diagrammes et un jeu de démonstration | ✅ | [requirements.txt](requirements.txt), [démarrage rapide](#démarrage-rapide-sous-windows), [diagrammes UML](#diagrammes-uml) et [jeu de démo](demo.py). |
 | §8 · Mettre la version de rendu sur GitHub | ✅ | Le code final, le README, les diagrammes et les tests sont réunis sur la [branche main](https://github.com/Wiillyyy/Cavissimo/tree/main). |
@@ -196,18 +196,28 @@ Cavissimo/
 │   │   ├── style.css       # Style général
 │   │   ├── cave.css        # Étagères en perspective et bouteilles
 │   │   └── cursor.css
-│   ├── cursors/            # Curseurs SVG
+│   ├── cursors/
+│   │   ├── cavissimo.svg
+│   │   └── cavissimo-action.svg
 │   ├── etiquettes/         # Images des deux vins de démo
-│   ├── js/main.js          # Animation de chargement et barre de navigation
+│   │   ├── cuvee-du-partage.webp
+│   │   └── les-coteaux.webp
+│   ├── js/main.js          # Chargement, navigation et boutons de capacité
 │   └── favicon.svg
 ├── docs/
 │   ├── images/cave-demo.png
-│   └── uml/                # Cas d’utilisation, classes et séquences
-├── mockup/                 # Première maquette statique
-└── instance/               # Base et sauvegardes locales, ignorées par Git
+│   └── uml/
+│       ├── archivage.puml          # Séquence d’archivage avec évaluation
+│       ├── cas_utilisation.puml
+│       ├── connexion.puml          # Séquence de connexion
+│       ├── diagramme_classes.puml
+│       ├── diagramme_classes.drawio
+│       └── diagramme_classes.png
+├── .gitignore
+└── README.md
 ```
 
-`mockup/index.html` conserve la première maquette comme référence. Les formulaires fonctionnels sont accessibles depuis Flask.
+Le diagramme d’activité figure directement dans la section [Diagrammes UML](#diagrammes-uml) du README. Au premier lancement en mode normal, l’application crée le dossier `instance/` pour la base SQLite locale et ses éventuelles sauvegardes. Git ignore ce dossier.
 
 ### Le trajet d’un formulaire
 
@@ -357,7 +367,7 @@ flowchart LR
     Membre --- Avis
 ```
 
-### 3. Diagramme d’activité — Archivage d’une bouteille
+### 3. Diagramme d’activité (facultatif) pour l’archivage d’une bouteille
 
 ```mermaid
 flowchart TD
@@ -374,7 +384,7 @@ flowchart TD
     Refuser --> Fin
 ```
 
-### 4. Diagramme de séquence — Archivage et Évaluation
+### 4. Diagramme de séquence pour l’archivage et l’évaluation
 
 ```mermaid
 sequenceDiagram
