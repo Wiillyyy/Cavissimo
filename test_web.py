@@ -2,6 +2,7 @@
 # La classe ScenarioWeb prépare une base SQLite temporaire et un client pour les tests web.
 """Parcours HTTP réels avec une base temporaire, jamais la cave personnelle."""
 
+import json
 import os
 import re
 import tempfile
@@ -30,13 +31,16 @@ class ScenarioWeb(unittest.TestCase):
 
     def envoyer(self, url, donnees, client=None):
         client = client or self.client
-        formulaire = client.get("/connexion")
+        formulaire = client.get("/inscription" if url == "/inscription" else "/connexion")
         # Le client de test récupère le jeton de sa propre session avant de simuler le POST.
         with client.session_transaction() as session:
             jeton = session["csrf_token"]
-        if url == "/connexion" and "mot_de_passe" in donnees:
+        if url in ("/connexion", "/inscription") and "mot_de_passe" in donnees:
             donnees = donnees.copy()
-            mot_de_passe = donnees.pop("mot_de_passe").encode("utf-8")
+            mot_de_passe = donnees.pop("mot_de_passe")
+            if url == "/inscription":
+                mot_de_passe = json.dumps([mot_de_passe, donnees.pop("confirmation", "")], ensure_ascii=False)
+            contenu = mot_de_passe.encode("utf-8")
             spki = re.search(r'data-cle="([^"]+)"', formulaire.get_data(as_text=True))[1]
             cle_publique = serialization.load_der_public_key(b64decode(spki))
             cle, iv = AESGCM.generate_key(256), os.urandom(12)
@@ -45,7 +49,7 @@ class ScenarioWeb(unittest.TestCase):
                     cle, padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None),
                 )).decode(),
                 iv_connexion=b64encode(iv).decode(),
-                connexion_chiffree=b64encode(AESGCM(cle).encrypt(iv, mot_de_passe, jeton.encode())).decode(),
+                connexion_chiffree=b64encode(AESGCM(cle).encrypt(iv, contenu, jeton.encode())).decode(),
             )
         return client.post(url, data={**donnees, "csrf_token": jeton}, follow_redirects=True)
 

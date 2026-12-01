@@ -1,5 +1,6 @@
 """Flask reçoit les formulaires ; database.py enregistre les objets métier."""
 
+import json
 import os
 from base64 import b64decode, b64encode
 import secrets
@@ -135,6 +136,20 @@ def creer_app(config=None):
         # La durée de la session vient de la config Flask au-dessus.
         session.permanent = True
 
+    def dechiffrer_formulaire(taille_max):
+        try:
+            cle_chiffree = b64decode(request.form.get("cle_connexion", ""), validate=True)
+            iv = b64decode(request.form.get("iv_connexion", ""), validate=True)
+            chiffre = b64decode(request.form.get("connexion_chiffree", ""), validate=True)
+            if len(iv) != 12 or not 17 <= len(chiffre) <= taille_max:
+                raise ValueError
+            cle = cle_connexion.decrypt(cle_chiffree, protection_cle)
+            return AESGCM(cle).decrypt(
+                iv, chiffre, session["csrf_token"].encode("ascii"),
+            ).decode("utf-8")
+        except (ValueError, InvalidTag):
+            raise ValueError("Formulaire chiffré invalide. Saisis à nouveau ton mot de passe.") from None
+
     # GET affiche la page. POST vérifie la confirmation et demande à SQLite de créer le compte et sa cave.
     @app.route("/inscription", methods=["GET", "POST"])
     def inscription():
@@ -142,8 +157,16 @@ def creer_app(config=None):
             return redirect(url_for("accueil"))
         if request.method == "POST":
             try:
-                mot_de_passe = request.form.get("mot_de_passe", "")
-                if mot_de_passe != request.form.get("confirmation", ""):
+                # Le navigateur chiffre les deux saisies ensemble dans un tableau JSON.
+                try:
+                    saisies = json.loads(dechiffrer_formulaire(taille_max=2048))
+                except (json.JSONDecodeError, RecursionError):
+                    raise ValueError("Formulaire d’inscription chiffré invalide.") from None
+                if (not isinstance(saisies, list) or len(saisies) != 2
+                        or not all(isinstance(saisie, str) for saisie in saisies)):
+                    raise ValueError("Formulaire d’inscription chiffré invalide.")
+                mot_de_passe, confirmation = saisies
+                if mot_de_passe != confirmation:
                     raise ValueError("Les deux mots de passe ne correspondent pas.")
                 utilisateur = database.inscrire(
                     app.config["DATABASE"], request.form.get("identifiant", ""),
@@ -151,12 +174,12 @@ def creer_app(config=None):
                 )
             except ValueError as erreur:
                 flash(str(erreur), "erreur")
-                return render_template("inscription.html"), 400
+                return render_template("inscription.html", cle_connexion=cle_publique_connexion), 400
             # Après l’inscription, on ouvre directement la session du nouveau compte.
             ouvrir_session(utilisateur)
             flash("Compte créé ! Bienvenue dans votre cave.", "succes")
             return redirect(url_for("accueil"))
-        return render_template("inscription.html")
+        return render_template("inscription.html", cle_connexion=cle_publique_connexion)
 
     # La base vérifie le mot de passe. Flask ouvre la session seulement si elle renvoie un utilisateur.
     @app.route("/connexion", methods=["GET", "POST"])
@@ -165,18 +188,10 @@ def creer_app(config=None):
             return redirect(url_for("accueil"))
         if request.method == "POST":
             try:
-                # AES accepte aussi les mots de passe Unicode trop longs pour RSA seul.
-                cle_chiffree = b64decode(request.form.get("cle_connexion", ""), validate=True)
-                iv = b64decode(request.form.get("iv_connexion", ""), validate=True)
-                chiffre = b64decode(request.form.get("connexion_chiffree", ""), validate=True)
-                if len(iv) != 12 or not 17 <= len(chiffre) <= 528:
-                    raise ValueError
-                cle = cle_connexion.decrypt(cle_chiffree, protection_cle)
-                mot_de_passe = AESGCM(cle).decrypt(
-                    iv, chiffre, session["csrf_token"].encode("ascii"),
-                ).decode("utf-8")
-            except (ValueError, InvalidTag):
-                flash("Connexion chiffrée invalide. Saisis à nouveau ton mot de passe.", "erreur")
+                # Jusqu’à 512 octets UTF-8 pour le mot de passe, plus 16 pour le tag AES.
+                mot_de_passe = dechiffrer_formulaire(taille_max=528)
+            except ValueError as erreur:
+                flash(str(erreur), "erreur")
                 return render_template("connexion.html", cle_connexion=cle_publique_connexion), 400
             utilisateur = database.authentifier(
                 app.config["DATABASE"], request.form.get("identifiant", ""), mot_de_passe,

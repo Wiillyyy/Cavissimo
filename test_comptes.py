@@ -60,6 +60,18 @@ class TestComptes(ScenarioWeb):
         self.assertEqual(self.client.get("/deconnexion").status_code, 405)
         self.assertEqual(self.client.get("/").headers["Cache-Control"], "no-store")
 
+    def test_inscription_refuse_un_mot_de_passe_en_clair(self):
+        self.client.get("/inscription")
+        with self.client.session_transaction() as session:
+            jeton = session["csrf_token"]
+        reponse = self.client.post("/inscription", data={
+            "identifiant": "Camille", "email": "camille@example.net", "csrf_token": jeton,
+            "mot_de_passe": "une phrase de test 123", "confirmation": "une phrase de test 123",
+        })
+        self.assertEqual(reponse.status_code, 400)
+        with database.connexion(self.chemin) as base:
+            self.assertEqual(base.execute("SELECT COUNT(*) FROM utilisateurs").fetchone()[0], 0)
+
     def test_connexion_refuse_un_mot_de_passe_en_clair(self):
         self.inscrire()
         self.envoyer("/deconnexion", {})

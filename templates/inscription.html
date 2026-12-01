@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block titre %}Inscription - Cavissimo{% endblock %}
 {% block classe_page %}auth-page{% endblock %}
+{% block styles %}
+<script defer src="{{ url_for('static', filename='js/connexion.js') }}"></script>
+{% endblock %}
 {# La confirmation sert seulement à la création du compte et n’est pas stockée. #}{% block contenu %}
 <section class="auth-intro">
   <p class="hero-eyebrow">Votre collection commence ici</p>
@@ -16,7 +19,7 @@
   {% for categorie, message in get_flashed_messages(with_categories=true) %}
   <p class="message {{ categorie }}" role="alert">{{ message }}</p>
   {% endfor %}
-  <form action="{{ url_for('inscription') }}" method="post">
+  <form id="inscription" action="{{ url_for('inscription') }}" method="post" data-cle="{{ cle_connexion }}">
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
     <label for="identifiant">Identifiant</label>
     <!-- Si le formulaire revient avec une erreur on garde l'identifiant et le mail -->
@@ -27,12 +30,17 @@
     <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ request.form.get('email', '') }}">
     <label for="mot_de_passe">Mot de passe</label>
     <!-- Le champ attend un nouveau mot de passe, pratique pour l'autoremplissage -->
-    <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="new-password" required minlength="12" maxlength="128" aria-describedby="aide-mot-de-passe">
+    <input id="mot_de_passe" type="password" autocomplete="new-password" required minlength="12" maxlength="128" aria-describedby="aide-mot-de-passe">
     <p class="field-help" id="aide-mot-de-passe">Entre 12 et 128 caractères. Une phrase longue est facile à retenir.</p>
     <label for="confirmation">Confirmer le mot de passe</label>
     <!-- On fait retaper le mot de passe pour éviter les fautes de frappe -->
-    <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
-    <button type="submit">Créer ma cave</button>
+    <input id="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+    <input type="hidden" name="cle_connexion">
+    <input type="hidden" name="iv_connexion">
+    <input type="hidden" name="connexion_chiffree">
+    <p id="erreur-chiffrement" class="message erreur" role="alert" hidden></p>
+    <noscript><p class="message erreur">Active JavaScript pour créer ton compte.</p></noscript>
+    <button type="submit" disabled>Créer ma cave</button>
   </form>
   <!-- On peut revenir à la connexion depuis cette page -->
   <p class="auth-link">Déjà membre ? <a href="{{ url_for('connexion') }}">Me connecter</a></p>
