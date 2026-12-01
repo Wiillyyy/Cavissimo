@@ -1,3 +1,5 @@
+# On simule des actions sur le site Flask pour tester la cave, le catalogue et le stock.
+# La classe ScenarioWeb prépare une base SQLite temporaire et un client pour les tests web.
 """Parcours HTTP réels avec une base temporaire, jamais la cave personnelle."""
 
 import tempfile
@@ -38,6 +40,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(self.inscrire().status_code, 200)
 
     def test_cinq_emplacements_et_limite_par_cave(self):
+        print("[Test] On remplit les cinq emplacements et on vérifie que la limite s'applique par cave.", flush=True)
         html = self.client.get("/").get_data(as_text=True)
         self.assertEqual(html.count('class="cellar-slot is-vacant"'), 5)
         for numero in range(5):
@@ -62,6 +65,7 @@ class TestSite(ScenarioWeb):
         }).status_code, 200)
 
     def test_cave_vide_et_fichiers_statiques(self):
+        print("[Test] On ouvre une cave vide et on vérifie que ses fichiers CSS et JS sont accessibles.", flush=True)
         page = self.client.get("/")
         self.assertIn("Créez votre première étagère", page.get_data(as_text=True))
         for fichier in ("css/style.css", "js/main.js"):
@@ -69,6 +73,7 @@ class TestSite(ScenarioWeb):
                 self.assertEqual(reponse.status_code, 200)
 
     def test_modifier_capacite_respecte_stock_et_persiste(self):
+        print("[Test] On modifie la capacité et on vérifie que la valeur est gardée dans la base.", flush=True)
         self.preparer_cave()
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "2", "prix_achat": "12.50"})
         refus = self.envoyer("/etageres/1/capacite", {"capacite": "1"})
@@ -86,6 +91,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(database.consulter_cave(nouvelle_app.config["DATABASE"], 1)["stats"]["capacite"], 20)
 
     def test_apercu_adapte_aux_capacites(self):
+        print("[Test] On compare le dessin des étagères quand elles ont des capacités différentes.", flush=True)
         for capacite in (1, 5, 6, 10, 20):
             self.envoyer("/etageres", {"nom": f"Capacité {capacite}", "capacite": str(capacite)})
         html = self.client.get("/").get_data(as_text=True)
@@ -96,6 +102,7 @@ class TestSite(ScenarioWeb):
             self.assertEqual(fragment.count('class="rack-tier"'), 1 if capacite <= 5 else 2)
 
     def test_modifier_capacite_verifie_proprietaire_et_csrf(self):
+        print("[Test] On vérifie les droits et le jeton de sécurité avant un changement de capacité.", flush=True)
         self.preparer_cave()
         self.assertEqual(self.client.post("/etageres/1/capacite", data={"capacite": "5"}).status_code, 400)
         autre = self.app.test_client()
@@ -107,6 +114,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(visiteur.post("/etageres/1/capacite", data={"capacite": "5"}).status_code, 302)
 
     def test_ajout_multiple_refus_atomique_et_persistance(self):
+        print("[Test] On essaie de ranger trop de bouteilles d'un coup et on vérifie que le stock reste intact.", flush=True)
         self.preparer_cave()
         donnees = {"etagere_id": "1", "vin_id": "1", "quantite": "2", "prix_achat": "12,50"}
         self.assertEqual(self.envoyer("/bouteilles", donnees).status_code, 200)
@@ -127,6 +135,7 @@ class TestSite(ScenarioWeb):
         self.assertNotEqual(cave["bouteilles"][0]["id"], cave["bouteilles"][1]["id"])
 
     def test_supprimer_etagere_vide_libere_un_emplacement(self):
+        print("[Test] On supprime une étagère vide et on vérifie qu'on peut réutiliser son emplacement.", flush=True)
         for numero in range(5):
             self.envoyer("/etageres", {"nom": f"Étagère {numero + 1}", "capacite": "10"})
         reponse = self.envoyer("/etageres/1/supprimer", {"confirmation": "oui"})
@@ -143,6 +152,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(database.consulter_cave(self.chemin, 1)["stats"]["etageres"], 5)
 
     def test_supprimer_etagere_non_vide_refuse_sans_perte(self):
+        print("[Test] On essaie de supprimer une étagère qui contient des bouteilles et on vérifie que son stock reste en place.", flush=True)
         self.preparer_cave()
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "2", "prix_achat": "12.50"})
         reponse = self.envoyer("/etageres/1/supprimer", {"confirmation": "oui"})
@@ -155,6 +165,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(len(cave["vins"]), 1)
 
     def test_supprimer_etagere_protege_acces_csrf_et_confirmation(self):
+        print("[Test] On tente de supprimer une étagère sans les droits, le jeton ou la confirmation.", flush=True)
         self.preparer_cave()
         self.assertEqual(self.client.get("/etageres/1/supprimer").status_code, 405)
         self.assertEqual(self.client.post("/etageres/1/supprimer", data={"confirmation": "oui"}).status_code, 400)
@@ -168,6 +179,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(database.consulter_cave(self.chemin, 1)["stats"]["etageres"], 1)
 
     def test_doublons_normalises(self):
+        print("[Test] On vérifie que de petites différences dans la saisie ne créent pas de doublons.", flush=True)
         self.preparer_cave()
         self.assertEqual(self.envoyer("/etageres", {"nom": "  MES   ROUGES ", "capacite": "10"}).status_code, 400)
         reponse = self.envoyer("/vins", {
@@ -180,6 +192,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(len(cave["etageres"]), 1)
 
     def test_retirer_un_exemplaire_parmi_cinq(self):
+        print("[Test] On retire une bouteille parmi cinq et on vérifie que les quatre autres restent.", flush=True)
         self.envoyer("/etageres", {"nom": "Mes rouges", "capacite": "10"})
         self.envoyer("/vins", {"domaine": "Domaine", "nom_cuvee": "Cuvée", "type": "rouge", "millesime": "2022", "region": "Savoie"})
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "5", "prix_achat": "12.50"})
@@ -194,6 +207,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(self.envoyer("/bouteilles/3/retirer", {"confirmation": "oui"}).status_code, 404)
 
     def test_retirer_derniere_bouteille_permet_supprimer_etagere(self):
+        print("[Test] On retire la dernière bouteille avant de supprimer son étagère.", flush=True)
         self.preparer_cave()
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "1", "prix_achat": "12.50"})
         self.assertEqual(self.envoyer("/bouteilles/1/retirer", {"confirmation": "oui"}).status_code, 200)
@@ -210,6 +224,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(len(cave["vins"]), 1)
 
     def test_retrait_verifie_proprietaire_csrf_confirmation(self):
+        print("[Test] On vérifie les droits, le jeton et la confirmation avant un retrait.", flush=True)
         self.preparer_cave()
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "1", "prix_achat": "12.50"})
         self.assertEqual(self.client.get("/bouteilles/1/retirer").status_code, 405)
@@ -224,6 +239,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(database.consulter_cave(self.chemin, 1)["stats"]["bouteilles"], 1)
 
     def test_donnees_invalides_sans_ajout(self):
+        print("[Test] On envoie des valeurs invalides et on vérifie que l'ajout est refusé.", flush=True)
         self.preparer_cave()
         donnees = {"etagere_id": "1", "vin_id": "1", "quantite": "1", "prix_achat": "12.50"}
         for champ, valeur in [("prix_achat", "NaN"), ("prix_achat", "-1"),
@@ -236,6 +252,7 @@ class TestSite(ScenarioWeb):
             self.assertEqual(self.envoyer("/etageres", {"nom": "Invalide", "capacite": capacite}).status_code, 400)
 
     def test_renommer_etagere_actualise_stock_et_persiste(self):
+        print("[Test] On renomme une étagère et on vérifie que le nouveau nom apparaît dans le stock.", flush=True)
         self.preparer_cave()
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "2", "prix_achat": "12.50"})
         reponse = self.envoyer("/etageres/1/modifier", {"nom": "  Ma réserve  ", "capacite": "5"})
@@ -249,6 +266,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(database.consulter_cave(nouvelle_app.config["DATABASE"], 1)["etageres"][0]["nom"], "Ma réserve")
 
     def test_renommer_refuse_doublon_et_modification_partielle(self):
+        print("[Test] On essaie un nom déjà utilisé et on vérifie qu'aucun champ n'a changé.", flush=True)
         self.preparer_cave()
         self.envoyer("/etageres", {"nom": "Mes blancs", "capacite": "10"})
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "2", "prix_achat": "12.50"})
@@ -262,6 +280,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(self.envoyer("/etageres/1/modifier", {"nom": "MES ROUGES", "capacite": "3"}).status_code, 200)
 
     def test_renommer_verifie_acces_et_csrf(self):
+        print("[Test] On vérifie les droits et le jeton de sécurité avant de renommer une étagère.", flush=True)
         self.preparer_cave()
         donnees = {"nom": "Nouveau", "capacite": "5"}
         self.assertEqual(self.client.post("/etageres/1/modifier", data=donnees).status_code, 400)
@@ -275,6 +294,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(database.consulter_cave(self.chemin, 1)["etageres"][0]["nom"], "Mes rouges")
 
     def test_modifier_prix_un_seul_exemplaire_et_total(self):
+        print("[Test] On change le prix d'un seul exemplaire et on contrôle le total de la cave.", flush=True)
         self.preparer_cave()
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "2", "prix_achat": "12.50"})
         avant = database.consulter_cave(self.chemin, 1)["bouteilles"]
@@ -293,6 +313,7 @@ class TestSite(ScenarioWeb):
         self.assertEqual(database.consulter_cave(self.chemin, 1)["stats"]["valeur_centimes"], 1250)
 
     def test_modifier_prix_refuse_valeurs_invalides(self):
+        print("[Test] On essaie plusieurs prix invalides et on vérifie qu'ils sont refusés.", flush=True)
         self.preparer_cave()
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "1", "prix_achat": "12.50"})
         for prix in ("-1", "NaN", "Infinity", "1.001", "abc", "", "1000001"):
@@ -301,6 +322,7 @@ class TestSite(ScenarioWeb):
                 self.assertEqual(database.consulter_cave(self.chemin, 1)["stats"]["valeur_centimes"], 1250)
 
     def test_modifier_prix_verifie_acces_et_csrf(self):
+        print("[Test] On vérifie les droits et le jeton de sécurité avant de changer un prix.", flush=True)
         self.preparer_cave()
         self.envoyer("/bouteilles", {"etagere_id": "1", "vin_id": "1", "quantite": "1", "prix_achat": "12.50"})
         self.assertEqual(self.client.post("/bouteilles/1/prix", data={"prix_achat": "20"}).status_code, 400)
@@ -314,11 +336,13 @@ class TestSite(ScenarioWeb):
         self.assertEqual(database.consulter_cave(self.chemin, 1)["stats"]["valeur_centimes"], 1250)
 
     def test_formulaire_sans_jeton_refuse(self):
+        print("[Test] On envoie un formulaire de la cave sans jeton de sécurité.", flush=True)
         reponse = self.client.post("/etageres", data={"nom": "Test", "capacite": "3"})
         self.assertEqual(reponse.status_code, 400)
         self.assertEqual(len(database.consulter_cave(self.chemin, 1)["etageres"]), 0)
 
     def test_html_utilisateur_echappe(self):
+        print("[Test] On vérifie que le texte saisi par l'utilisateur s'affiche comme du texte dans le HTML.", flush=True)
         reponse = self.envoyer("/etageres", {"nom": "<script>alert(1)</script>", "capacite": "3"})
         html = reponse.get_data(as_text=True)
         self.assertNotIn("<script>alert(1)</script>", html)

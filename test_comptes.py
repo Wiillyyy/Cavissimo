@@ -1,3 +1,5 @@
+# On teste l'inscription, les sessions et la séparation des caves entre deux comptes.
+# On vérifie aussi que l'ancien stock est conservé quand la base est mise à jour.
 """Tests de connexion, d'isolation des caves et de migration de l'ancien stock."""
 
 import tempfile
@@ -10,6 +12,7 @@ from test_web import ScenarioWeb
 
 class TestComptes(ScenarioWeb):
     def test_inscription_hash_et_cave_unique(self):
+        print("[Test] On crée un compte et on vérifie le hachage du mot de passe et la création de sa cave.", flush=True)
         self.assertEqual(self.inscrire().status_code, 200)
         utilisateur = database.charger_utilisateur(self.chemin, 1)
         self.assertNotEqual(utilisateur.mot_de_passe_hash, "une phrase de test 123")
@@ -25,6 +28,7 @@ class TestComptes(ScenarioWeb):
             self.assertEqual(base.execute("SELECT COUNT(*) FROM caves").fetchone()[0], 1)
 
     def test_inscriptions_invalides(self):
+        print("[Test] On envoie des inscriptions invalides et on vérifie que le site les refuse.", flush=True)
         correct = {"identifiant": "William", "email": "william@exemple.fr",
                    "mot_de_passe": "une phrase de test 123", "confirmation": "une phrase de test 123"}
         for modification in ({"email": "sans-arobase"}, {"identifiant": "ab"},
@@ -35,6 +39,7 @@ class TestComptes(ScenarioWeb):
             self.assertEqual(base.execute("SELECT COUNT(*) FROM utilisateurs").fetchone()[0], 0)
 
     def test_connexion_deconnexion_et_renouvellement_session(self):
+        print("[Test] On se connecte, on vérifie le renouvellement de la session, puis on se déconnecte.", flush=True)
         self.inscrire()
         with self.client.session_transaction() as session:
             ancien_jeton = session["csrf_token"]
@@ -55,6 +60,7 @@ class TestComptes(ScenarioWeb):
         self.assertEqual(self.client.get("/").headers["Cache-Control"], "no-store")
 
     def test_injection_sql_et_erreur_generique(self):
+        print("[Test] On vérifie que la connexion refuse une saisie malveillante avec un message générique.", flush=True)
         self.inscrire()
         self.envoyer("/deconnexion", {})
         for identifiant, mot_de_passe in [
@@ -70,6 +76,7 @@ class TestComptes(ScenarioWeb):
             self.assertEqual(base.execute("SELECT COUNT(*) FROM utilisateurs").fetchone()[0], 1)
 
     def test_routes_privees_refusent_les_visiteurs(self):
+        print("[Test] On essaie d'ouvrir les pages privées sans être connecté.", flush=True)
         self.assertEqual(self.client.get("/").status_code, 302)
         for url in ("/etageres", "/vins", "/bouteilles", "/deconnexion"):
             reponse = self.client.post(url, data={})
@@ -77,6 +84,7 @@ class TestComptes(ScenarioWeb):
             self.assertTrue(reponse.location.endswith("/connexion"))
 
     def test_formulaires_auth_et_deconnexion_proteges_csrf(self):
+        print("[Test] On envoie les formulaires de compte sans le jeton de sécurité attendu.", flush=True)
         for url in ("/inscription", "/connexion"):
             for jeton in ("", "incorrect", "é"):
                 reponse = self.client.post(url, data={"csrf_token": jeton})
@@ -87,6 +95,7 @@ class TestComptes(ScenarioWeb):
             self.assertEqual(session["utilisateur_id"], 1)
 
     def test_deux_caves_privees_et_catalogue_commun(self):
+        print("[Test] On compare deux comptes qui ont chacun leur stock et partagent le même catalogue.", flush=True)
         self.inscrire()
         self.envoyer("/etageres", {"nom": "Étagère secrète Alice", "capacite": "3"})
         self.envoyer("/vins", {"domaine": "Domaine partagé", "nom_cuvee": "Vin commun",
@@ -114,6 +123,7 @@ class TestComptes(ScenarioWeb):
 
 class TestMigration(unittest.TestCase):
     def test_ancien_stock_conserve_et_attribue_une_seule_fois(self):
+        print("[Test] On ouvre deux fois une ancienne base et on vérifie que le stock est attribué une seule fois.", flush=True)
         with tempfile.TemporaryDirectory() as dossier:
             chemin = str(Path(dossier) / "ancienne.sqlite3")
             with database.connexion(chemin) as base:

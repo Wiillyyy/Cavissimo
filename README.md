@@ -100,9 +100,9 @@ Les références ci-dessous reprennent les sections et les règles **R1 à R12**
 | §5.1 · Consultation, recherche, filtres et tris | ✅ | Rechercher un nom ou un domaine, filtrer par type et trier dans les deux sens par domaine, nom, type, millésime, région, prix ou note communautaire. Trier les dégustations par note depuis **Historique**. [Code des tris](app.py#L40) et [test de recherche et de tri](test_degustations.py#L73). |
 | §5.2 · Afficher les cinq indicateurs et gérer une cave sans étagère | ✅ | Afficher l’accueil d’un nouveau compte, puis créer une étagère et remplir le stock. [Test de l’état vide](test_web.py#L64) et [calcul des indicateurs](database.py#L441). |
 | §6.1 et §6.2 · Application locale, base relationnelle, classes et responsabilités explicites | ✅ | [Choix de conception](#choix-de-conception) et [organisation du code](#organisation-du-code). |
-| §6.3 · Fournir les diagrammes UML | ✅ | [Cas d’utilisation](docs/uml/cas_utilisation.puml), [diagramme de classes](#diagrammes-uml) et [séquence d’archivage](docs/uml/archivage.puml). |
+| §6.3 · Fournir les diagrammes UML | ✅ | [Les quatre diagrammes UML](#diagrammes-uml) couvrent les classes métier, les cas d’utilisation, l’activité d’archivage et la séquence d’archivage avec évaluation. |
 | §7 · Tester les cinq règles métier demandées et vérifier les refus, les accès et la persistance | ✅ | Les cinq règles sont couvertes par les tests du dépassement de capacité, du retrait, du déplacement, de l’archivage et de la moyenne indiqués plus haut. [Lancer les tests](#lancer-les-tests). |
-| §8 · Fournir le code, les dépendances, un guide, des diagrammes et un jeu de démonstration | ✅ | [requirements.txt](requirements.txt), [démarrage rapide](#démarrage-rapide-sous-windows), [sources UML](docs/uml/) et [jeu de démo](demo.py). |
+| §8 · Fournir le code, les dépendances, un guide, des diagrammes et un jeu de démonstration | ✅ | [requirements.txt](requirements.txt), [démarrage rapide](#démarrage-rapide-sous-windows), [diagrammes UML](#diagrammes-uml) et [jeu de démo](demo.py). |
 | §8 · Mettre la version de rendu sur GitHub | ✅ | Le code final, le README, les diagrammes et les tests sont réunis sur la [branche main](https://github.com/Wiillyyy/Cavissimo/tree/main). |
 
 ## Aperçu
@@ -269,16 +269,154 @@ Cette version est prévue pour le serveur local HTTP. La récupération du mot d
 
 ## Diagrammes UML
 
-![Diagramme de classes de Cavissimo](docs/uml/diagramme_classes.png)
+### 1. Diagramme de classes métier
 
-Les relations absentes des objets Python sont conservées dans SQLite. Une bouteille archivée possède une évaluation et libère son emplacement.
+Un vin est une référence du catalogue. Plusieurs bouteilles peuvent référencer le même vin. Une bouteille archivée quitte son étagère et possède une évaluation.
 
-- [Cas d’utilisation](docs/uml/cas_utilisation.puml)
-- [Source PlantUML du diagramme de classes](docs/uml/diagramme_classes.puml)
-- [Séquence d’archivage avec évaluation](docs/uml/archivage.puml)
-- [Séquence de connexion](docs/uml/connexion.puml)
+```mermaid
+classDiagram
+    direction TB
 
-Les sources PlantUML de cette liste décrivent l’implémentation actuelle. Le fichier draw.io dans le même dossier conserve le schéma de conception initial.
+    class Utilisateur {
+        +int id
+        +str identifiant
+        +str email
+        +verifier_mot_de_passe(mot_de_passe) bool
+    }
+
+    class Cave {
+        +int id
+        +int utilisateur_id
+        +verifier_ajout_etagere(nombre_actuel)
+    }
+
+    class Etagere {
+        +str nom
+        +int capacite_max
+        +occupation() int
+        +ajouter_bouteille(bouteille)
+        +changer_capacite(nouvelle)
+    }
+
+    class Bouteille {
+        +Vin vin
+        +float prix_achat
+        +date date_ajout
+        +str statut
+        +modifier_prix(prix_achat)
+    }
+
+    class Vin {
+        +str domaine
+        +str nom_cuvee
+        +str type
+        +int millesime
+        +str region
+    }
+
+    class Evaluation {
+        +int note
+        +str commentaire
+    }
+
+    Utilisateur "1" *-- "1" Cave : possède
+    Cave "1" *-- "0..5" Etagere : contient
+    Etagere "0..1" -- "0..*" Bouteille : stocke
+    Bouteille "0..*" --> "1" Vin : référence
+    Bouteille "1" -- "0..1" Evaluation : dégustation
+    Utilisateur "1" -- "0..*" Evaluation : rédige
+```
+
+### 2. Diagramme de cas d’utilisation
+
+```mermaid
+flowchart LR
+    Visiteur["« acteur »<br/>Visiteur"]
+    Membre["« acteur »<br/>Membre connecté"]
+
+    subgraph Cavissimo["Cavissimo"]
+        Inscription(["Créer un compte"])
+        Connexion(["Se connecter"])
+        Profil(["Gérer son profil et se déconnecter"])
+        Etageres(["Gérer ses étagères"])
+        Catalogue(["Consulter et enrichir le catalogue"])
+        Stock(["Consulter et gérer ses bouteilles"])
+        Archivage(["Archiver une bouteille et la noter"])
+        Historique(["Consulter son historique et modifier ses évaluations"])
+        Avis(["Consulter les avis communautaires"])
+    end
+
+    Visiteur --- Inscription
+    Visiteur --- Connexion
+    Membre --- Profil
+    Membre --- Etageres
+    Membre --- Catalogue
+    Membre --- Stock
+    Membre --- Archivage
+    Membre --- Historique
+    Membre --- Avis
+```
+
+### 3. Diagramme d’activité — Archivage d’une bouteille
+
+```mermaid
+flowchart TD
+    Debut((Début)) --> Choisir("Choisir une bouteille dans Mes bouteilles")
+    Choisir --> Saisir("Saisir une note sur 20 et, si souhaité, un commentaire")
+    Saisir --> Valider{"Note et commentaire valides ?"}
+    Valider -->|Non| Corriger("Afficher le message d’erreur")
+    Corriger --> Saisir
+    Valider -->|Oui| Acces{"Bouteille active et dans la cave du membre ?"}
+    Acces -->|Non| Refuser("Refuser l’archivage")
+    Acces -->|Oui| Enregistrer("Retirer la bouteille de son étagère<br/>et enregistrer l’évaluation dans une transaction")
+    Enregistrer --> Historique("Rediriger vers Mon historique")
+    Historique --> Fin(((Fin)))
+    Refuser --> Fin
+```
+
+### 4. Diagramme de séquence — Archivage et Évaluation
+
+```mermaid
+sequenceDiagram
+    actor Membre
+    participant Flask as app.py
+    participant Service as database.py
+    participant Modele as Evaluation
+    participant DB as SQLite
+
+    Membre->>Flask: POST /bouteilles/{id}/archiver avec la note et le commentaire
+    Flask->>Flask: Contrôler la session et le jeton, puis lire la note
+    alt Session absente
+        Flask-->>Membre: Redirection vers la connexion
+    else Jeton invalide ou note illisible
+        Flask-->>Membre: HTTP 400
+    else Formulaire transmis
+        Flask->>Service: archiver_bouteille(compte, bouteille, note, commentaire)
+        Service->>Modele: Créer et valider l’évaluation
+        alt Note ou commentaire invalide
+            Modele-->>Service: ValueError
+            Service-->>Flask: ValueError
+            Flask-->>Membre: HTTP 400 et message d’erreur
+        else Évaluation valide
+            Modele-->>Service: Évaluation validée
+            Service->>DB: BEGIN IMMEDIATE
+            Service->>DB: Chercher la bouteille active du membre
+            alt Bouteille accessible
+                DB-->>Service: Bouteille trouvée
+                Service->>DB: UPDATE bouteilles, vider etagere_id
+                Service->>DB: INSERT de l’évaluation
+                Service->>DB: COMMIT
+                Service-->>Flask: Archivage enregistré
+                Flask-->>Membre: Redirection vers l’historique
+            else Bouteille inaccessible
+                DB-->>Service: Aucune bouteille correspondante
+                Service->>DB: ROLLBACK
+                Service-->>Flask: PermissionError
+                Flask-->>Membre: HTTP 404
+            end
+        end
+    end
+```
 
 ## Lancer les tests
 

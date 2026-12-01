@@ -1,3 +1,5 @@
+# On teste le déplacement et l'archivage des bouteilles, puis le calcul des notes du catalogue.
+# On vérifie aussi la modification du profil, la recherche et le tri du stock via Flask.
 """Parcours demandés par le sujet, sur une base SQLite temporaire."""
 
 import unittest
@@ -29,6 +31,7 @@ class TestDegustations(ScenarioWeb):
         return [etagere["occupation"] for etagere in cave["etageres"]]
 
     def test_deplacement_controle_destination_et_proprietaire(self):
+        print("[Test] On déplace une bouteille et on essaie aussi des destinations interdites ou pleines.", flush=True)
         self.assertEqual(self.occupations(), [5, 0])
         self.assertEqual(self.envoyer("/bouteilles/1/deplacer", {"destination": "3"}).status_code, 404)
         self.assertEqual(self.envoyer("/bouteilles/1/deplacer", {"destination": "3"}, self.autre).status_code, 404)
@@ -41,6 +44,7 @@ class TestDegustations(ScenarioWeb):
         self.assertNotIn("#2</td>", stock)
 
     def test_archivage_libere_une_place_et_reste_prive(self):
+        print("[Test] On archive une bouteille et on vérifie la place libérée et la confidentialité de l'historique.", flush=True)
         url = "/bouteilles/1/archiver"
         self.assertEqual(self.envoyer(url, {"note": "21"}).status_code, 400)
         self.assertEqual(self.envoyer(url, {"note": "16"}, self.autre).status_code, 404)
@@ -54,6 +58,7 @@ class TestDegustations(ScenarioWeb):
         self.assertEqual(len(database.consulter_historique(self.chemin, 1, None)), 1)
 
     def test_moyenne_et_modification_de_l_evaluation(self):
+        print("[Test] On enregistre trois notes, puis on en change une pour vérifier que la moyenne suit.", flush=True)
         self.assertIn("Non évalué", self.client.get("/vins/1").get_data(as_text=True))
         for bouteille_id, note in ((1, 16), (2, 12), (3, 17)):
             self.assertEqual(
@@ -71,6 +76,7 @@ class TestDegustations(ScenarioWeb):
         self.assertEqual([evaluation["note"] for evaluation in historique], [12, 17, 19])
 
     def test_profil_recherche_et_tri_du_stock(self):
+        print("[Test] On modifie le profil, puis on vérifie la recherche et le tri du stock par prix.", flush=True)
         self.assertEqual(self.envoyer("/profil", {"identifiant": "Camille", "email": "w@example.fr"}).status_code, 400)
         self.assertEqual(self.envoyer("/profil", {"identifiant": "Will", "email": "w@example.fr"}).status_code, 200)
         self.assertIsNotNone(database.authentifier(self.chemin, "Will", "une phrase de test 123"))
